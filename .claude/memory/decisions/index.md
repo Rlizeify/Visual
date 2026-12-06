@@ -6,6 +6,18 @@
 <!-- **Decision**: What was decided -->
 <!-- **Reasoning**: Why this choice over alternatives -->
 
+## 2026-12-06 — /gym: feature tab over a single-owner coach schema
+**Context**: Handoff asked for an owner-only /gym over the `coach` schema
+(25 tables, no user column; the 4:08 AM brief and claude.ai chat read and
+write it). Owner wanted it as a normal per-user feature tab instead.
+**Decision**: 'gym' feature grant + `grantOnly` route flag (no tab and a
+redirect home without the grant). Data stays single-owner:
+`coach.coach_settings.owner_user_id`; `public.gym_*` raise without the
+grant and return `{role:'viewer'}` for non-owners. Owner chose this over
+adding user_id to every coach table ("purpose-build it for me").
+**Reasoning**: Zero change to functions the daily brief depends on; true
+multi-user later is one contained migration if ever needed.
+
 ## 2026-11-08 — Per-feature access via feature_access + has_feature RLS
 **Context**: Owner wants checkboxes per tab per user; only Visualizer and
 Investing on by default; future tabs (fund, gaming) admin-granted.

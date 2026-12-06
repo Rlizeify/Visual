@@ -23,6 +23,9 @@ export const FEATURES = [
   { key: 'visualizer', label: 'Visualizer', default: true },
   { key: 'investing', label: 'Investing', default: true },
   { key: 'obsession', label: 'Obsession', default: false },
+  // Coach dashboard (/gym). The coach data is the owner's alone
+  // (coach.coach_settings.owner_user_id); other grantees see an empty page.
+  { key: 'gym', label: 'Gym', default: false },
   // Song 2FA eligibility (app/songUnlock.ts). Key kept from the retired
   // Fund tab: feature_access rows and RLS on fund_unlock_songs use it.
   { key: 'fund', label: 'Song 2FA', default: false },

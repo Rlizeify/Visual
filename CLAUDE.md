@@ -2,8 +2,8 @@
 
 - **MHEU web app** (`/web`) — **active**. https://mheu.lol on Vercel.
   Landing (nav over an animated pointer-lit grid) + Visualizer (sign-in) +
-  Investing (public, device storage, syncs when signed in) + hidden
-  Obsession + slim Admin.
+  Investing (public, device storage, syncs when signed in) + Gym
+  (owner's coach dashboard) + hidden Obsession + slim Admin.
 - **Visual desktop** (`/legacy/desktop`) — **retired**. Electron cockpit; no active work.
 
 ## Tech Stack (web)
@@ -74,6 +74,12 @@
   Supabase Auth settings must match. Username sign-in locks after 5 fails.
 - CSP etc. in `web/vercel.json`; the inline script in `index.html` is
   allowed by sha256 — edit it, update the hash.
+- Gym (`/gym`, `grantOnly`): listed only with the 'gym' grant; others are
+  sent home. Reads/writes only through `public.gym_*` SECURITY DEFINER
+  functions (coach_012/013). `coach` schema stays locked (no policies, not
+  in the Data API). Its data is ONE person's (`coach_settings.owner_user_id`);
+  other grantees get role 'viewer' and an empty page. Additive changes only
+  in `coach`: the 4:08 AM brief and claude.ai chat call its functions.
 - Obsession: registry entry with `hidden: true`, own lazy chunk (`h-*.js`).
   Opened only by typing "obsession" outside form fields (`useObsessionEgg`).
   Never add links, tiles, hints, sitemap/robots entries for it.

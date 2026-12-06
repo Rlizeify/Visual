@@ -10,6 +10,11 @@ const PATHS = {
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9a8 8 0 0 1 16 0',
   arrow: 'M5 12h14m-6-6l6 6-6 6',
   dot: 'M12 12h.01',
+  dumbbell: 'M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12',
+  scale: 'M4 20h16V9a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4zm8-11l2-2',
+  bowl: 'M3 11h18a9 9 0 0 1-18 0zm5-4c0-1 1-1 1-2m3 2c0-1 1-1 1-2m3 2c0-1 1-1 1-2',
+  box: 'M3 7l9-4 9 4v10l-9 4-9-4zm0 0l9 4 9-4m-9 4v10',
+  sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0-14v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4l1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.3-1.3M17.7 6.3l1.4-1.4',
 } as const
 
 export type IconName = keyof typeof PATHS

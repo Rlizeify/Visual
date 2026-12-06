@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-06 — /gym coach dashboard (stages 1 + 2)
+
+- Migrations coach_012 (owner id, 'gym' grant for the owner, `coach.gym_role`,
+  `public.gym_today/body/training/food/pantry`, writes `gym_log_weight`,
+  `gym_set_day`, `gym_meal_eaten`, `gym_set_stock`) and coach_013 (rep floor in
+  gym_today). Applied via MCP; verified in pg_catalog and as owner / granted
+  non-owner / ungranted / anon (writes tested inside rolled-back transactions).
+- `features/gym/`: five tabs (Today, Body, Training, Food, Pantry), bottom tab
+  bar on phones, hand-drawn SVG charts (no chart library), empty states,
+  "Updated" time, refetch when the phone returns after 5+ minutes.
+- Registry `grantOnly` flag; 'gym' in `lib/features.ts`; noindex header + meta.
+- Meal ticks write `food_log` rows with `source='plan'` (and deduct pantry via
+  the existing trigger); unticking deletes only those rows.
+
 ## 2026-12-05 — Remove Fund tab and Casino
 
 - Deleted `features/fund`, `features/casino`, `api/_handlers/{fund-market,casino,admin/casino}.ts`,

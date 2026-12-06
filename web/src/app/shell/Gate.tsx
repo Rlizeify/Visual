@@ -21,6 +21,8 @@ export default function Gate({ route, children }: { route: RouteEntry; children:
   if (loading) return <LoadingScreen />
   // Guests on a public page that is feature-gated for accounts.
   if (!user && !route.requiresAuth) return <>{children}</>
+  // Private pages don't confirm they exist: guests go home, not to login.
+  if (!user && route.grantOnly) return <Navigate to="/" replace />
   if (!user) {
     const next = encodeURIComponent(location.pathname + location.search)
     return <Navigate to={`/login?next=${next}`} replace />
@@ -30,7 +32,7 @@ export default function Gate({ route, children }: { route: RouteEntry; children:
     if (route.requiresRole === 'admin' && !profile.is_admin) return <Denied title="Admins only" />
     if (lacksFeature(route, { signedIn: true, isAdmin: !!profile.is_admin, features })) {
       // Hidden pages stay hidden: no "no access" screen that confirms they exist.
-      if (route.hidden || route.songUnlock) return <Navigate to="/" replace />
+      if (route.hidden || route.songUnlock || route.grantOnly) return <Navigate to="/" replace />
       return <Denied title="No access" />
     }
   }

@@ -1,8 +1,16 @@
 # Active Context
 
-**Last updated**: 2026-12-05 (Fund + Casino removal)
+**Last updated**: 2026-12-06 (/gym coach dashboard)
 
 ## Current State
+
+### /gym coach dashboard (2026-12-06) — built, pushed
+
+Stages 1 + 2 of the handoff, as a 'gym' feature tab (owner's choice) over the
+single-owner `coach` schema. See changelog + decisions 2026-12-06. Open:
+throwaway test account `e2e-gym-…@example.test` still exists (SQL delete was
+declined) — remove in Admin → Users or by SQL. Stage 3 (Publix export, notebook
+photo upload, PWA icon) not started.
 
 ### Fund + Casino removed (2026-12-05) — done
 

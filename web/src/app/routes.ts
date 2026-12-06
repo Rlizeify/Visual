@@ -25,6 +25,9 @@
 //                 plays a song from public.fund_unlock_songs (app/songUnlock.ts).
 //                 The page can be opened only then; once open it stays.
 //                 Users without the grant are sent home, not told "No access".
+//   grantOnly     private page: listed only for signed-in users with the
+//                 grant; everyone else (guests too) is sent home, never
+//                 shown "No access". Needs `feature`.
 //   hidden        never listed in nav or anywhere visible.
 //   navOrder      nav position (lower first); null = not in nav.
 //   chrome        'nav' = shared NavBar; 'none' = page owns the screen.
@@ -43,6 +46,7 @@ export interface RouteEntry {
   requiresRole?: 'admin'
   feature?: FeatureKey
   songUnlock?: boolean
+  grantOnly?: boolean
   hidden: boolean
   navOrder: number | null
   chrome: 'nav' | 'none'
@@ -84,6 +88,19 @@ export const ROUTES: readonly RouteEntry[] = [
     navOrder: 2,
     chrome: 'nav',
     component: lazy(() => import('../features/investing/InvestingPage')),
+  },
+  {
+    path: '/gym',
+    title: 'Gym',
+    description: '',
+    icon: 'dumbbell',
+    requiresAuth: true,
+    feature: 'gym',
+    grantOnly: true,
+    hidden: false,
+    navOrder: 3,
+    chrome: 'nav',
+    component: lazy(() => import('../features/gym/GymPage')),
   },
   {
     path: '/admin',
@@ -128,6 +145,7 @@ export function lacksFeature(r: RouteEntry, v: Viewer): boolean {
 function canSee(r: RouteEntry, v: Viewer): boolean {
   if (r.hidden) return false
   if (r.songUnlock && !v.songUnlocked) return false
+  if (r.grantOnly && (!v.signedIn || !r.feature || !v.features.has(r.feature))) return false
   if (r.requiresRole === 'admin') return v.isAdmin
   return !lacksFeature(r, v)
 }
