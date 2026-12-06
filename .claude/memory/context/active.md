@@ -1,8 +1,14 @@
 # Active Context
 
-**Last updated**: 2026-12-06 (/gym coach dashboard)
+**Last updated**: 2026-12-06 (/gym per-lift swap)
 
 ## Current State
+
+### /gym per-lift swap (2026-12-06) — front end pushed to main
+
+Swap sheet on lift rows (see changelog). DB functions were already live;
+only verified (rolled-back calls as the owner). Not live-tested with a real
+swap from a logged-in browser yet: first real use is Stone's phone.
 
 ### /gym coach dashboard (2026-12-06) — built, pushed
 

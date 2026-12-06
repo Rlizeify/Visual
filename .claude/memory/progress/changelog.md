@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-06 — /gym: per-lift exercise swap (front end)
+
+- Swap button on lift rows (Today + previewed days, yesterday..+14 by the
+  SQL `today`). Bottom sheet from `gym_swap_options`: Same position /
+  Other {muscle} lifts (RPC rank order, showing row hidden), rep range,
+  last sets or "No history", Next in rotation / Plateaued tags.
+- Tap = `gym_swap_exercise(date, sort_order, name, false)`; "Use from now
+  on" confirms then sends keep=true; planned lift on a swapped row = undo.
+  "Swapped from X" + Undo read only from server `swapped`/`default_exercise`.
+- Returned session = `fn_morning_brief(date)->'session'`, same shape; put
+  into that view's data with `useGym().mutate` + `withSession` (no refetch).
+- DB untouched. `lib/swap.ts` (+ tests), `components/LiftSwap.tsx`.
+
 ## 2026-12-06 — /gym lifts: rep range + "Beat N"
 
 - Lift rows show "3 sets · 8–12 reps" from the brief's rep_low/rep_high;
