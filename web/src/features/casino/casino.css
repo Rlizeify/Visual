@@ -44,7 +44,7 @@
   overflow-wrap: anywhere;
 }
 
-.casino-fund, .casino-ask { display: flex; flex-direction: column; gap: var(--space-3); }
+.casino-ask { display: flex; flex-direction: column; gap: var(--space-3); }
 .casino-ask summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; color: var(--text-primary); }
 
 .casino-tabs { display: flex; gap: var(--space-1); overflow-x: auto; border-bottom: 1px solid var(--border); }

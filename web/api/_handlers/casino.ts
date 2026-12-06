@@ -1,9 +1,7 @@
 // Casino: the only place cards are shuffled or dealt.
 //
 // POST /api/casino  { op, ... }  — any signed-in account.
-//   wallet                      chips + fund-pull status (creates the wallet)
-//   fund-pull                   fund members: chips := own capital share,
-//                               once per newer ledger row
+//   wallet                      chips (creates the wallet)
 //   table   { table, action }   shared Blackjack / Hold'em tables
 //   rtb     { action }          the caller's Ride the Bus game
 //   crash   { action }          the caller's Liftoff round (+ serverNow)
@@ -26,7 +24,6 @@ import { HOLDEM_BLINDS, applyHoldem, initialHoldem, type HeAction, type HeSecret
 import { applyRtb, initialRtb, type RtbAction, type RtbSecret, type RtbState } from '../../src/features/casino/lib/rideTheBus.js'
 import { spin, validateBets } from '../../src/features/casino/lib/roulette.js'
 import { applyCrash, initialCrash, type CrashAction, type CrashSecret, type CrashState } from '../../src/features/casino/lib/crash.js'
-import { buildLedger, type FundEntry, type FundMember } from '../../src/features/fund/lib/ledger.js'
 
 const MAX_TRIES = 4
 
@@ -119,25 +116,6 @@ async function roulette(sb: SupabaseClient, me: Player, bets: unknown) {
   return r
 }
 
-/** Fund members: their own capital account, as whole chips. */
-async function fundShare(sb: SupabaseClient, asCaller: SupabaseClient, userId: string) {
-  const { data: allowed } = await asCaller.rpc('has_feature', { f: 'fund' })
-  if (allowed !== true) return null
-  const [m, e] = await Promise.all([
-    sb.from('fund_members').select('user_id, label, position'),
-    sb.from('fund_entries').select('id, entry_date, kind, amount, note, split, created_by, created_at, updated_by, updated_at'),
-  ])
-  if (m.error || e.error) throw new Error((m.error ?? e.error)!.message)
-  const members = (m.data ?? []) as FundMember[]
-  if (!members.some(x => x.user_id === userId)) return null
-  const entries = (e.data ?? []).map(r => ({ ...r, amount: Number(r.amount) })) as FundEntry[]
-  if (!entries.length) return { share: 0, through: null as string | null }
-  const ledger = buildLedger(entries, members)
-  const mine = ledger.members.find(x => x.member.user_id === userId)
-  const through = entries.reduce((d, x) => (x.entry_date > d ? x.entry_date : d), entries[0].entry_date)
-  return { share: Math.max(0, Math.floor(mine?.balance ?? 0)), through }
-}
-
 export async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
   const auth = req.headers.authorization
@@ -154,37 +132,15 @@ export async function handler(req: VercelRequest, res: VercelResponse) {
 
   const { data: wallet, error: wErr } = await asCaller.rpc('casino_wallet')
   if (wErr || !wallet) return res.status(401).json({ error: 'invalid token' })
-  const w = wallet as { user_id: string; chips: number; fund_pulled_through: string | null }
+  const w = wallet as { user_id: string; chips: number }
   const { data: prof } = await sb.from('profiles').select('username').eq('id', w.user_id).maybeSingle()
   const me: Player = { id: w.user_id, name: (prof?.username as string | undefined) ?? 'Player', chips: Number(w.chips) }
 
   const body = (req.body ?? {}) as Record<string, unknown>
   try {
     switch (body.op) {
-      case 'wallet': {
-        const fund = await fundShare(sb, asCaller, me.id)
-        return res.status(200).json({
-          chips: me.chips,
-          name: me.name,
-          fund: fund && {
-            share: fund.share,
-            through: fund.through,
-            pulledThrough: w.fund_pulled_through,
-            canPull: !!fund.through && (!w.fund_pulled_through || w.fund_pulled_through < fund.through),
-          },
-        })
-      }
-      case 'fund-pull': {
-        const fund = await fundShare(sb, asCaller, me.id)
-        if (!fund) return res.status(403).json({ error: 'Only fund members can do that' })
-        if (!fund.through) return res.status(400).json({ error: 'The fund has no rows yet' })
-        const { data, error } = await sb.rpc('casino_fund_pull', { p_user: me.id, p_chips: fund.share, p_through: fund.through })
-        if (error) {
-          if (error.hint === 'casino_pulled') return res.status(409).json({ error: 'Already pulled — wait for the next fund row' })
-          throw new Error(error.message)
-        }
-        return res.status(200).json({ chips: Number((data as { chips: number }).chips) })
-      }
+      case 'wallet':
+        return res.status(200).json({ chips: me.chips, name: me.name })
       case 'table':
         return res.status(200).json(await tableMove(sb, me, body.table, body.action))
       case 'rtb':

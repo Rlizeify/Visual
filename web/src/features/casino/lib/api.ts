@@ -9,7 +9,6 @@ import type { Card } from './cards'
 export interface WalletInfo {
   chips: number
   name: string
-  fund: { share: number; through: string | null; pulledThrough: string | null; canPull: boolean } | null
 }
 
 export interface ChipRequest {
@@ -37,7 +36,7 @@ export async function casino<T = unknown>(op: string, body: Record<string, unkno
 }
 
 /**
- * Wallet + fund-pull status; follows the wallet row live. `hold(until)`
+ * Wallet; follows the wallet row live. `hold(until)`
  * keeps the shown balance still until that time, so a payout doesn't give
  * away a result before the cards or the wheel have landed.
  */

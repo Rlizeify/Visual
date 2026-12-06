@@ -1,15 +1,13 @@
 // /casino — play-money tables for every signed-in account.
 //
-// Chips live in casino_wallets (50,000 to start; fund members start at 0 and
-// can bring their fund share over, which resets their chips to it, once per
-// newer ledger row). Out of chips: ask the house (super admins approve in
+// Chips live in casino_wallets (50,000 to start). Out of chips: ask the house (super admins approve in
 // Admin → Chips). Moves go through /api/casino, which deals server-side;
 // shared tables sync over Realtime. Chips are never worth anything.
 
 import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
-import { HoldBalance, casino, fmt, loadRequests, requestChips, useWallet, type ChipRequest } from './lib/api'
+import { HoldBalance, fmt, loadRequests, requestChips, useWallet, type ChipRequest } from './lib/api'
 import BlackjackTable from './components/BlackjackTable'
 import HoldemTable from './components/HoldemTable'
 import RideTheBus from './components/RideTheBus'
@@ -27,38 +25,6 @@ const GAMES = [
 ] as const
 
 type GameId = (typeof GAMES)[number]['id']
-
-function FundPull({ fund, onDone }: { fund: NonNullable<ReturnType<typeof useWallet>['wallet']>['fund']; onDone: (chips: number) => void }) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  if (!fund) return null
-  const pull = async () => {
-    if (!confirm(`Set your chips to your fund share (${fmt(fund.share)})? Whatever you have now is replaced.`)) return
-    setBusy(true)
-    try {
-      const out = await casino<{ chips: number }>('fund-pull')
-      onDone(out.chips)
-      setError(null)
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <section className="card casino-fund" aria-labelledby="fund-pull-h">
-      <h2 id="fund-pull-h">Take the fund to the casino</h2>
-      <p className="muted">
-        Your share is <strong>{fmt(fund.share)}</strong>. Pulling it resets your chips to that number.
-        It isn’t linked to the ledger afterwards, and you can pull again once a newer fund row is added.
-      </p>
-      {error && <p className="alert" role="alert">{error}</p>}
-      <button type="button" className="btn btn--primary" disabled={busy || !fund.canPull} onClick={pull}>
-        {fund.canPull ? `Pull ${fmt(fund.share)} chips` : 'Pulled — wait for the next fund row'}
-      </button>
-    </section>
-  )
-}
 
 function AskForChips() {
   const [requests, setRequests] = useState<ChipRequest[]>([])
@@ -126,7 +92,7 @@ function SoundToggle() {
 
 export default function CasinoPage() {
   const { user } = useAuth()
-  const { wallet, error, setWallet, hold } = useWallet()
+  const { wallet, error, hold } = useWallet()
   const [params, setParams] = useSearchParams()
   const game = (GAMES.find(g => g.id === params.get('game'))?.id ?? 'blackjack') as GameId
   const def = GAMES.find(g => g.id === game)!
@@ -151,7 +117,6 @@ export default function CasinoPage() {
         </header>
 
         {error && <p className="alert" role="alert">{error}</p>}
-        {wallet?.fund && <FundPull fund={wallet.fund} onDone={chips => setWallet(w => (w ? { ...w, chips, fund: w.fund && { ...w.fund, canPull: false } } : w))} />}
 
         <nav className="casino-tabs" role="tablist" aria-label="Games">
           {GAMES.map(g => (
