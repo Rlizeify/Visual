@@ -1,5 +1,5 @@
 // Today: modeled on the 4:08 AM email. Day + headline, quick inputs
-// (weight, skip/lift), alerts, lifts with aim and last time, meals,
+// (weight, skip/lift), lifts with aim and last time, meals,
 // use-up item, recent pain, next 7 days. Tap a day in the strip to
 // preview it (gym_day) and swap its session onto today (gym_swap_day).
 // Each lift row can swap its exercise for that date (LiftSwap).
@@ -45,22 +45,6 @@ export default function TodayTab() {
       </header>
 
       <WeightCard data={data} onDone={reload} />
-
-      {(b.alerts.length > 0 || b.training_alert?.systemic_stall) && (
-        <Section title="Alerts">
-          <div className="stack gym-tight">
-            {b.training_alert?.systemic_stall && (
-              <p className="alert alert--warn">
-                Systemic stall: {b.training_alert.plateaued_lifts} lifts plateaued
-                {b.training_alert.plateaued_exercises?.length ? ` (${b.training_alert.plateaued_exercises.join(', ')})` : ''}.
-              </p>
-            )}
-            {b.alerts.map((a, i) => (
-              <p key={i} className="alert alert--warn"><span><strong>{cap(a.area)}:</strong> {a.message}</span></p>
-            ))}
-          </div>
-        </Section>
-      )}
 
       {lifting && (
         <Section title="Lifts">
@@ -194,13 +178,6 @@ function DayPreview({ date, today, todayLabel, repFloor, onClose, onChanged }: {
               )}
             </div>
             {msg && <p className="gym-err">{msg}</p>}
-            {b.alerts.length > 0 && (
-              <div className="stack gym-tight">
-                {b.alerts.map((a, i) => (
-                  <p key={i} className="alert alert--warn"><span><strong>{cap(a.area)}:</strong> {a.message}</span></p>
-                ))}
-              </div>
-            )}
             {lifting && (b.session.length === 0
               ? <Empty>No lifts scheduled.</Empty>
               : <ol className="gym-lifts">{b.session.map(l => (
