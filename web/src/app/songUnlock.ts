@@ -1,9 +1,10 @@
-// Fund song unlock: the Fund tab is listed only while the signed-in
-// user's Spotify is playing one of public.fund_unlock_songs.
+// Song 2FA: a route with `songUnlock: true` is listed only while the
+// signed-in user's Spotify is playing one of public.fund_unlock_songs.
 //
-// Step one of the Fund sign-in, checked in the browser. It opens the door;
-// it is not the lock. The lock is the 'fund' grant (RLS has_feature) plus
-// the later server-checked steps.
+// Checked in the browser. It opens the door; it is not the lock. The lock
+// is the route's grant (RLS has_feature). Eligibility is the 'fund' grant
+// and the songs live in fund_unlock_songs: both names are kept from the
+// retired Fund tab until the per-user rework. No route uses it right now.
 //
 //   'off'       no grant, no Spotify link, or no unlock song playing
 //   'checking'  waiting on the song list or the first Spotify poll
@@ -80,7 +81,7 @@ export function matchesUnlockSong(title: string, artists: readonly string[], son
   })
 }
 
-/** Mounted once in the shell. Polls Spotify only for 'fund' accounts. */
+/** Mounted once in the shell. Polls Spotify only for song-2FA ('fund' grant) accounts. */
 export function useSongUnlockSync(): void {
   const { user } = useAuth()
   const { profile, features } = useProfile()

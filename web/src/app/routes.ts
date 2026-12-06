@@ -21,8 +21,8 @@
 //                 grant don't see it in the nav and get "No access"; the
 //                 feature's tables enforce the same via RLS has_feature().
 //                 Guests still reach pages with requiresAuth: false.
-//   songUnlock    listed in the nav only while the user's Spotify plays a
-//                 song from public.fund_unlock_songs (app/songUnlock.ts).
+//   songUnlock    song 2FA: listed in the nav only while the user's Spotify
+//                 plays a song from public.fund_unlock_songs (app/songUnlock.ts).
 //                 The page can be opened only then; once open it stays.
 //                 Users without the grant are sent home, not told "No access".
 //   hidden        never listed in nav or anywhere visible.

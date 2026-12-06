@@ -18,7 +18,7 @@ const defaultMusicData: MusicData = {
 let currentMusicData: MusicData = { ...defaultMusicData }
 let pollInterval: ReturnType<typeof setInterval> | null = null
 let visibilityHandler: (() => void) | null = null
-// Each startPolling() caller (visualizer, Fund song unlock) holds the loop
+// Each startPolling() caller (visualizer, song 2FA) holds the loop
 // until its matching stopPolling(); the loop runs while anyone holds it.
 let holders = 0
 

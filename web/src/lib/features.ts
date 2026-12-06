@@ -5,7 +5,7 @@
 // public.feature_access (user_id, feature). Admin access is separate:
 // profiles.is_admin.
 //
-// To add a feature (e.g. a fund or gaming tab):
+// To add a feature (e.g. a new tab):
 //   1. Add an entry here. `default: false` unless every new account
 //      should get it — defaults are also hard-coded in handle_new_user
 //      (migration 20261107000001); change both together.
@@ -23,7 +23,9 @@ export const FEATURES = [
   { key: 'visualizer', label: 'Visualizer', default: true },
   { key: 'investing', label: 'Investing', default: true },
   { key: 'obsession', label: 'Obsession', default: false },
-  { key: 'fund', label: 'Fund', default: false },
+  // Song 2FA eligibility (app/songUnlock.ts). Key kept from the retired
+  // Fund tab: feature_access rows and RLS on fund_unlock_songs use it.
+  { key: 'fund', label: 'Song 2FA', default: false },
 ] as const satisfies readonly Feature[]
 
 export type FeatureKey = (typeof FEATURES)[number]['key']
