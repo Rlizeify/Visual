@@ -103,11 +103,18 @@
 
 .gym-strip-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .gym-strip { list-style: none; display: grid; grid-template-columns: repeat(7, minmax(72px, 1fr)); gap: var(--space-2); }
+.gym-strip > li { display: flex; }
 .gym-strip__day {
+  width: 100%; min-height: var(--tap); text-align: left;
   display: flex; flex-direction: column; gap: 2px; padding: var(--space-2);
   border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1);
   font-size: var(--text-xs);
 }
+.gym-strip__day:hover { background: var(--surface-2); }
+.gym-strip__day.is-sel { background: var(--surface-2); border-color: var(--accent); }
+.gym-strip__day.is-swapped .gym-strip__mark { color: var(--accent-text); }
+.gym-preview { margin-top: var(--space-3); }
+.gym-preview__title { font-size: var(--text-2xl); }
 .gym-strip__dow { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
 .gym-strip__label { color: var(--text-primary); font-size: var(--text-sm); }
 .gym-strip__mark { color: var(--warning); }

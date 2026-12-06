@@ -1,14 +1,19 @@
 // Today: modeled on the 4:08 AM email. Day + headline, quick inputs
 // (weight, skip/lift), alerts, lifts with aim and last time, meals,
-// use-up item, recent pain, next 7 days.
+// use-up item, recent pain, next 7 days. Tap a day in the strip to
+// preview it (gym_day) and swap its session onto today (gym_swap_day).
 
-import { useState, type FormEvent } from 'react'
-import { rpc, useGym, type Lift, type TodayData } from '../lib/api'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { rpc, useGym, type Brief, type DayData, type Lift, type Override, type ScheduleDay, type TodayData } from '../lib/api'
 import { cap, longDay, num, shortDay, slotLabel, wallTime } from '../lib/format'
 import { Empty, Failed, Loading, NoCoachData, Section, Updated } from '../components/TabStatus'
 
 export default function TodayTab() {
   const { data, error, loading, reload } = useGym<TodayData>('gym_today')
+  const [sel, setSel] = useState<string | null>(null)
+  // Schedule returned by a swap, shown until Today reloads.
+  const [swapSched, setSwapSched] = useState<ScheduleDay[] | null>(null)
+  useEffect(() => { setSwapSched(null) }, [data])
   if (error && !data) return <Failed message={error} onRetry={reload} />
   if (data?.role === 'viewer') return <NoCoachData />
   if (!data?.brief) return <Loading />
@@ -103,18 +108,106 @@ export default function TodayTab() {
       <Section title="Next 7 days">
         <div className="gym-strip-wrap">
           <ol className="gym-strip">
-            {(data.schedule ?? []).map(s => (
-              <li key={s.on_date} className={`gym-strip__day${s.on_date === data.today ? ' is-today' : ''}${s.override ? ` is-${s.override}` : ''}`}>
-                <span className="gym-strip__dow">{s.dow}</span>
-                <span className="gym-strip__label">{s.label}</span>
-                {s.override && <span className="gym-strip__mark">{s.override === 'skip' ? 'skipped' : 'extra lift'}</span>}
+            {(swapSched ?? data.schedule ?? []).map(s => (
+              <li key={s.on_date}>
+                <button type="button"
+                  className={`gym-strip__day${s.on_date === data.today ? ' is-today' : ''}${s.override ? ` is-${s.override}` : ''}${s.note === 'swapped' ? ' is-swapped' : ''}${sel === s.on_date ? ' is-sel' : ''}`}
+                  aria-pressed={sel === s.on_date}
+                  aria-label={`${s.dow} ${s.label}${s.note === 'swapped' ? ', swapped' : s.override === 'skip' ? ', skipped' : ''}: preview`}
+                  onClick={() => setSel(sel === s.on_date || s.on_date === data.today ? null : s.on_date)}>
+                  <span className="gym-strip__dow">{s.dow}</span>
+                  <span className="gym-strip__label">{s.label}</span>
+                  {s.override && <span className="gym-strip__mark">{stripMark(s)}</span>}
+                </button>
               </li>
             ))}
           </ol>
         </div>
+        {sel && data.today && (
+          <DayPreview key={sel} date={sel} today={data.today} todayLabel={b.day.label} repFloor={data.rep_floor}
+            onClose={() => setSel(null)}
+            onChanged={sched => { if (sched) setSwapSched(sched); setSel(null); reload() }} />
+        )}
       </Section>
     </div>
   )
+}
+
+function stripMark(s: ScheduleDay): string {
+  if (s.note === 'swapped') return 'swapped'
+  return s.override === 'skip' ? 'skipped' : 'extra lift'
+}
+
+/** Read-only preview of another day, laid out like Today. */
+function DayPreview({ date, today, todayLabel, repFloor, onClose, onChanged }: {
+  date: string; today: string; todayLabel: string; repFloor?: number
+  onClose: () => void; onChanged: (sched: ScheduleDay[] | null) => void
+}) {
+  const { data, error, loading } = useGym<DayData>('gym_day', { p_date: date })
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => { ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [data])
+
+  async function swap(b: Brief) {
+    setBusy(true); setMsg(null)
+    try {
+      const sched = await rpc<ScheduleDay[]>('gym_swap_day', { p_session: b.day.label, p_date: today })
+      onChanged(Array.isArray(sched) ? sched : null)
+    } catch (e) { setMsg(e instanceof Error ? e.message : 'Failed') }
+    finally { setBusy(false) }
+  }
+
+  async function undo() {
+    setBusy(true); setMsg(null)
+    try { await rpc('gym_set_day', { p_action: 'clear', p_date: date }); onChanged(null) }
+    catch (e) { setMsg(e instanceof Error ? e.message : 'Failed') }
+    finally { setBusy(false) }
+  }
+
+  const b = data?.brief
+  const ov = data?.override
+  const lifting = b?.day.kind === 'lift'
+  return (
+    <div ref={ref} className="gym-card gym-preview stack gym-tight" aria-live="polite">
+      <div className="gym-section__head">
+        <p className="eyebrow">{longDay(date)}</p>
+        <button type="button" className="btn btn--ghost btn--sm" onClick={onClose}>Close</button>
+      </div>
+      {error && !data ? <p className="gym-err">{error}</p>
+        : !b ? (loading ? <Loading /> : null) : (
+          <>
+            <h2 className="gym-preview__title">{b.day.label}</h2>
+            {ov && <div className="gym-flags"><span className="gym-flag">{previewMark(ov)}</span></div>}
+            <div className="gym-actions">
+              {lifting && b.day.label !== todayLabel && ov?.swap_with !== today && (
+                <button type="button" className="btn btn--primary btn--sm" disabled={busy} onClick={() => swap(b)}>Do this today</button>
+              )}
+              {ov?.note === 'swapped' && (
+                <button type="button" className="btn btn--sm" disabled={busy} onClick={undo}>Undo swap</button>
+              )}
+            </div>
+            {msg && <p className="gym-err">{msg}</p>}
+            {b.alerts.length > 0 && (
+              <div className="stack gym-tight">
+                {b.alerts.map((a, i) => (
+                  <p key={i} className="alert alert--warn"><span><strong>{cap(a.area)}:</strong> {a.message}</span></p>
+                ))}
+              </div>
+            )}
+            {lifting && (b.session.length === 0
+              ? <Empty>No lifts scheduled.</Empty>
+              : <ol className="gym-lifts">{b.session.map(l => <LiftRow key={l.sort_order} l={l} repFloor={repFloor} />)}</ol>)}
+            {!lifting && <Empty>{cap(b.day.kind)} day. Nothing to lift.</Empty>}
+          </>
+        )}
+    </div>
+  )
+}
+
+function previewMark(o: Override): string {
+  if (o.note === 'swapped') return 'Swapped'
+  return o.status === 'skip' ? 'Skipped' : 'Extra lift day'
 }
 
 function LiftRow({ l, repFloor }: { l: Lift; repFloor?: number }) {
@@ -168,8 +261,8 @@ function DayActions({ data, lifting, onDone }: { data: TodayData; lifting: boole
     <div className="gym-actions">
       {ov ? (
         <>
-          <span className="gym-flag">{ov.status === 'skip' ? 'Skipped' : 'Extra lift day'}</span>
-          <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('clear')}>Undo</button>
+          <span className="gym-flag">{previewMark(ov)}</span>
+          <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('clear')}>{ov.note === 'swapped' ? 'Undo swap' : 'Undo'}</button>
         </>
       ) : lifting ? (
         <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('skip')}>Skip today</button>

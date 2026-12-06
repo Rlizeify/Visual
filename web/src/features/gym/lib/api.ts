@@ -108,12 +108,21 @@ export interface Brief {
   use_up_today: { name: string; how: string | null; on_hand: number; base_unit: string } | null
 }
 
+export interface Override { status: 'skip' | 'lift'; note: string | null; swap_with?: string | null }
+
+/** gym_day(p_date): one day's brief, read-only (coach_015). */
+export interface DayData extends Base {
+  date?: string
+  brief?: Brief
+  override?: Override | null
+}
+
 export interface ScheduleDay { on_date: string; dow: string; label: string; kind: string; override: string | null; note: string | null }
 
 export interface TodayData extends Base {
   rep_floor?: number
   brief?: Brief
-  override?: { status: 'skip' | 'lift'; note: string | null } | null
+  override?: Override | null
   weighed_today?: { weight_lb: number; weighed_at: string | null } | null
   schedule?: ScheduleDay[]
 }

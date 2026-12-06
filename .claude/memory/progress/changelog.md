@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-06 — /gym Today: day preview + swap
+
+- Strip days are buttons; tapping one previews it via `gym_day(p_date)`
+  (coach_015, applied from chat; not in this repo): label, alerts, lifts.
+- "Do this today" on a previewed lift day calls `gym_swap_day`; the returned
+  schedule updates the strip at once, then Today reloads. Hidden on the day
+  already swapped with today.
+- Swapped days (note 'swapped') tagged in the strip; "Undo swap" uses
+  `gym_set_day('clear', date)`, which clears both halves. Errors (e.g. "Not a
+  lift day") show inline.
+
 ## 2026-12-06 — /gym Pantry: drop allergies/preferences
 
 - Owner feedback: he knows them and Claude handles them in chat. Removed from
