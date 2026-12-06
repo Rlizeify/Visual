@@ -1,7 +1,8 @@
 -- Drop the retired Fund tab and Casino schema.
 --
--- STATUS: NOT APPLIED (apply_migration was declined at the permission
--- prompt on 2026-12-05; backup already taken).
+-- STATUS: NOT APPLIED (apply_migration declined at the permission prompt;
+-- a first manual run failed on function->table row-type dependencies and
+-- rolled back, fixed by dropping the functions first; backup taken).
 --
 -- Rows were exported first to a folder outside the repo (JSON per table,
 -- row-count manifest, md5-checked against the DB, plus the function
@@ -18,14 +19,9 @@
 
 BEGIN;
 
--- Casino (children first).
-DROP TABLE public.casino_hands;
-DROP TABLE public.casino_secrets;
-DROP TABLE public.casino_tables;
-DROP TABLE public.casino_chip_log;
-DROP TABLE public.casino_chip_requests;
-DROP TABLE public.casino_wallets;
-
+-- Functions first: five casino functions return a table's row type
+-- (casino_wallets, casino_chip_requests, casino_tables), so the tables
+-- cannot go while they exist.
 DROP FUNCTION public.casino_commit(text, integer, jsonb, jsonb, jsonb, jsonb);
 DROP FUNCTION public.casino_decide_request(uuid, boolean, bigint, uuid);
 DROP FUNCTION public.casino_fund_pull(uuid, bigint, date);
@@ -34,7 +30,16 @@ DROP FUNCTION public.casino_request_chips(bigint, text);
 DROP FUNCTION public.casino_solo_table(uuid, text);
 DROP FUNCTION public.casino_wallet();
 
--- Fund ledger + market (the triggers on fund_entries go with the table).
+-- Casino tables (children first).
+DROP TABLE public.casino_hands;
+DROP TABLE public.casino_secrets;
+DROP TABLE public.casino_tables;
+DROP TABLE public.casino_chip_log;
+DROP TABLE public.casino_chip_requests;
+DROP TABLE public.casino_wallets;
+
+-- Fund ledger + market (the triggers on fund_entries go with the table,
+-- then the trigger functions).
 DROP TABLE public.fund_entry_history;
 DROP TABLE public.fund_entries;
 DROP TABLE public.fund_members;
