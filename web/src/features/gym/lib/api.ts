@@ -174,7 +174,6 @@ export interface FoodData extends Base {
 export interface StockRow { food_id: number; name: string; category: string | null; storage: string | null; base_unit: string; on_hand: number; packages_on_hand: number | null; package_label: string | null; par_qty: number | null; next_expiry: string | null }
 
 export interface PantryData extends Base {
-  restrictions?: { id: number; term: string; kind: string; severity: string | null; notes: string | null }[]
   on_hand?: StockRow[]
   expiring?: StockRow[]
   use_up?: { food_id: number; name: string; category: string | null; on_hand: number; base_unit: string; next_expiry: string | null; use_up_rank: number | null; use_up_how: string | null }[]

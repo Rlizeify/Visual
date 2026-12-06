@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-06 — /gym Pantry: drop allergies/preferences
+
+- Owner feedback: he knows them and Claude handles them in chat. Removed from
+  the Pantry tab; coach_014 (applied) stops gym_pantry() returning them.
+
 ## 2026-12-06 — /gym coach dashboard (stages 1 + 2)
 
 - Migrations coach_012 (owner id, 'gym' grant for the owner, `coach.gym_role`,

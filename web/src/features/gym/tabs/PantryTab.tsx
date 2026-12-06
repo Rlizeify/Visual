@@ -1,4 +1,4 @@
-// Pantry: allergies pinned, use-up queue, expiring soon, this week's
+// Pantry: use-up queue, expiring soon, this week's
 // shopping list by store, stock on hand by category (correct a count).
 
 import { useState, type FormEvent } from 'react'
@@ -11,10 +11,6 @@ export default function PantryTab() {
   if (error && !data) return <Failed message={error} onRetry={reload} />
   if (data?.role === 'viewer') return <NoCoachData />
   if (!data?.on_hand) return <Loading />
-
-  const restr = data.restrictions ?? []
-  const allergies = restr.filter(r => r.kind === 'allergy')
-  const others = restr.filter(r => r.kind !== 'allergy')
 
   const stores = new Map<string, NonNullable<PantryData['shopping']>>()
   for (const s of data.shopping ?? []) {
@@ -31,22 +27,6 @@ export default function PantryTab() {
   return (
     <div className="stack gym-tab">
       <Updated at={data.updated_at} loading={loading} onReload={reload} />
-
-      {allergies.length > 0 && (
-        <div className="gym-allergy" role="note">
-          <p className="label">Allergies: never buy or plan</p>
-          <p className="gym-allergy__terms">{allergies.map(a => a.term).join(' · ')}</p>
-        </div>
-      )}
-      {others.length > 0 && (
-        <ul className="gym-chips">
-          {others.map(r => (
-            <li key={r.id} className={`gym-chip is-${r.kind}`} title={r.notes ?? undefined}>
-              <span className="faint">{r.kind}</span> {r.term}
-            </li>
-          ))}
-        </ul>
-      )}
 
       <Section title="Use-up queue">
         {!data.use_up?.length ? <Empty>Nothing queued to use up.</Empty> : (
