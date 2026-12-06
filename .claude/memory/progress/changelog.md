@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-06 — Signal colors, gym check-offs, Alerts removed
+
+- `--pos` / `--neg` per accent (red green/amber, teal gold/coral, purple
+  green/orange); user can pin either (account menu, 6 colors + Auto).
+  `--success`/`--danger` follow them site-wide. localStorage `mheu_pos/neg`
+  + pre-paint (new CSP hash) + `profiles.signal_pos/neg` (migration
+  20261206150000 APPLIED via MCP, verified). AUDIT.md contrast rows added.
+- /gym: Alerts section gone (Today + previews). Lift names = accent.
+  Today rows have a done box → collapse to name in --pos; device-only
+  (`mheu_gym_done:<date>`, slot → exercise; older dates pruned).
+  Pain / light-headed / plateau flags = --neg.
+
 ## 2026-12-06 — Swipe-down to dismiss on the /gym Swap sheet
 
 - `src/lib/swipeToDismiss.ts`: `useSwipeToDismiss` (grabber/header drag via

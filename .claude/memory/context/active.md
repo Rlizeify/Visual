@@ -1,8 +1,13 @@
 # Active Context
 
-**Last updated**: 2026-12-06 (/gym swap sheet swipe-to-dismiss)
+**Last updated**: 2026-12-06 (signal colors + gym check-offs)
 
 ## Current State
+
+### Signal colors + gym check-offs (2026-12-06) — pushed
+
+See changelog. Decisions: site-wide pos/neg (form errors, Obsession danger
+etc. now follow --neg); check-offs device-only by owner's choice.
 
 ### Swipe-to-dismiss (2026-12-06) — pushed
 

@@ -383,3 +383,9 @@ which is the whole point of having per-user accents on a social feed.
 **Context**: No CLAUDE.md, memory, agent, or soul files existed.
 **Decision**: Created full directory-based memory system under `.claude/memory/` with six subdirectories.
 **Reasoning**: Directory-based structure scales better than flat files. Separation of concerns (decisions, patterns, context, progress, roadmap) prevents any single file from becoming unwieldy.
+
+## 2026-12-06 — Signal colors pair with the accent
+Owner wants color to carry meaning: each accent gets a positive/negative
+pair, meaning-first (warnings always warm) rather than a strict triad; user
+can override either. Site-wide via --success/--danger. Gym "done" state is
+device-only (phone at the gym is what matters; no history kept).
