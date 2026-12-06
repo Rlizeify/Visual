@@ -94,14 +94,29 @@
   --border: rgb(255 255 255 / 0.09);
   --border-strong: rgb(255 255 255 / 0.16);
 
-  /* ---- Status (never the only signal: pair with icon/text) ---- */
-  --danger: #ff5c5c;
-  --danger-bg: rgb(255 92 92 / 0.1);
-  --danger-border: rgb(255 92 92 / 0.4);
+  /* ---- Signal colors: the accent's positive / negative pair ---
+   * Each accent has a default pair (below); <html data-pos/data-neg>
+   * overrides it with the user's pick (src/app/accent.ts). All six
+   * pass AA as text on every surface (min 6.1:1) and under dark text. */
+  --signal-green: #3ddc84;
+  --signal-gold: #ffd84d;
+  --signal-amber: #ffa630;
+  --signal-orange: #ff7a3d;
+  --signal-coral: #ff6b8a;
+  --signal-sky: #4cc3ff;
+  --pos: var(--signal-green);
+  --neg: var(--signal-amber);
+  --on-signal: var(--gray-0);
+
+  /* ---- Status (never the only signal: pair with icon/text) ----
+   * success / danger follow the signal pair site-wide. */
+  --danger: var(--neg);
+  --danger-bg: color-mix(in srgb, var(--neg) 10%, transparent);
+  --danger-border: color-mix(in srgb, var(--neg) 40%, transparent);
   --warning: #f5b544;
   --warning-bg: rgb(245 181 68 / 0.1);
-  --success: #3ddc84;
-  --success-bg: rgb(61 220 132 / 0.1);
+  --success: var(--pos);
+  --success-bg: color-mix(in srgb, var(--pos) 10%, transparent);
 
   /* Spotify brand button (third-party mark; the one fixed color). */
   --spotify: #1db954;
@@ -204,6 +219,26 @@
   --accent-glow: 0 0 0 1px rgb(168 85 247 / 0.5), 0 0 18px rgb(168 85 247 / 0.28);
   --accent-shadow: 0 8px 28px rgb(168 85 247 / 0.18);
 }
+
+/* Signal pair defaults per accent (meaning-first, near the colour-wheel
+ * thirds): red → green / amber (base :root), teal → gold / coral,
+ * purple → green / orange. */
+:root[data-accent='teal'] { --pos: var(--signal-gold); --neg: var(--signal-coral); }
+:root[data-accent='purple'] { --pos: var(--signal-green); --neg: var(--signal-orange); }
+
+/* User picks (beat the accent defaults: :root + attribute). */
+:root[data-pos='green'] { --pos: var(--signal-green); }
+:root[data-pos='gold'] { --pos: var(--signal-gold); }
+:root[data-pos='amber'] { --pos: var(--signal-amber); }
+:root[data-pos='orange'] { --pos: var(--signal-orange); }
+:root[data-pos='coral'] { --pos: var(--signal-coral); }
+:root[data-pos='sky'] { --pos: var(--signal-sky); }
+:root[data-neg='green'] { --neg: var(--signal-green); }
+:root[data-neg='gold'] { --neg: var(--signal-gold); }
+:root[data-neg='amber'] { --neg: var(--signal-amber); }
+:root[data-neg='orange'] { --neg: var(--signal-orange); }
+:root[data-neg='coral'] { --neg: var(--signal-coral); }
+:root[data-neg='sky'] { --neg: var(--signal-sky); }
 
 /* Fixed-red scope: ignores the user's accent (Obsession, Investing
  * losses). Same values as the default. `:root.` lets a page pin the

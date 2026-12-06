@@ -101,6 +101,18 @@
 .accent-swatch--purple::before { background: var(--purple-500); }
 .accent-swatch:hover::before { transform: scale(1.08); }
 .accent-swatch[aria-checked='true']::before { box-shadow: 0 0 0 2px var(--surface-0), 0 0 0 4px var(--text-primary); }
+.accent-picker--wrap { flex-wrap: wrap; gap: 0; }
+.signal-swatch--green::before { background: var(--signal-green); }
+.signal-swatch--gold::before { background: var(--signal-gold); }
+.signal-swatch--amber::before { background: var(--signal-amber); }
+.signal-swatch--orange::before { background: var(--signal-orange); }
+.signal-swatch--coral::before { background: var(--signal-coral); }
+.signal-swatch--sky::before { background: var(--signal-sky); }
+/* Auto: the accent's default color, dashed ring. */
+.signal-swatch__auto {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: var(--text-xs); font-weight: 700; color: var(--on-signal); pointer-events: none;
+}
 .accent-picker--compact { gap: 0; }
 .accent-picker--compact .accent-swatch { width: 32px; }
 .accent-picker--compact .accent-swatch::before { width: 14px; height: 14px; }

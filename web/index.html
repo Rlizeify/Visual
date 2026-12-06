@@ -8,13 +8,18 @@
     <meta name="description" content="MHEU — a live music visualizer and an SPX options what-if tool." />
     <title>MHEU</title>
     <script>
-      // Paint the saved accent before React mounts (no flash). Mirrors
-      // ACCENTS / STORAGE_KEY in src/app/accent.ts.
+      // Paint the saved accent + signal colors before React mounts (no
+      // flash). Mirrors ACCENTS / SIGNALS and their keys in src/app/accent.ts.
       // CSP allows this script by hash (vercel.json script-src). Any edit
       // here needs a new sha256 there, or the browser blocks it.
       try {
+        var d = document.documentElement.dataset
         var a = localStorage.getItem('mheu_accent')
-        if (a === 'red' || a === 'teal' || a === 'purple') document.documentElement.dataset.accent = a
+        if (a === 'red' || a === 'teal' || a === 'purple') d.accent = a
+        var s = ['green', 'gold', 'amber', 'orange', 'coral', 'sky']
+        var p = localStorage.getItem('mheu_pos'), n = localStorage.getItem('mheu_neg')
+        if (s.indexOf(p) >= 0) d.pos = p
+        if (s.indexOf(n) >= 0) d.neg = n
       } catch (e) {}
     </script>
   </head>

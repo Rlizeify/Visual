@@ -25,6 +25,9 @@ interface BootProfile {
   avatar_url: string | null
   /** 'red' | 'teal' | 'purple' (legacy rows may still hold a hex — see app/accent.ts). */
   accent_color: string | null
+  /** Signal color picks: 'auto' | a SIGNALS name; NULL = never set (app/accent.ts). */
+  signal_pos: string | null
+  signal_neg: string | null
   /** UI gate only; /api/admin/* re-checks server-side. */
   is_admin: boolean | null
 }
@@ -43,7 +46,7 @@ interface ProfileContextValue {
 
 const ProfileContext = createContext<ProfileContextValue | undefined>(undefined)
 
-const SELECT_COLS = 'id, username, avatar_url, accent_color, is_admin'
+const SELECT_COLS = 'id, username, avatar_url, accent_color, signal_pos, signal_neg, is_admin'
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()

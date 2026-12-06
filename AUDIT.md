@@ -798,9 +798,15 @@ Zero code references, remove from every environment:
 | `--text-primary` #eef0f3 | 17.73 | 17.02 | 16.01 | 14.64 | pass |
 | `--text-secondary` #a9aeb7 | 9.09 | 8.72 | 8.20 | 7.50 | pass |
 | `--text-muted` #858a94 | 5.84 | 5.61 | 5.27 | 4.82 | pass |
-| `--danger` #ff5c5c | 6.69 | 6.42 | 6.04 | 5.52 | pass |
+| `--danger` = `--neg` (a signal color, below) | — | — | — | — | pass |
 | `--warning` #f5b544 | 11.16 | 10.71 | 10.07 | 9.21 | pass |
-| `--success` #3ddc84 | 11.35 | 10.89 | 10.24 | 9.37 | pass |
+| `--success` = `--pos` (a signal color, below) | — | — | — | — | pass |
+| `--signal-green` #3ddc84 | 11.35 | 10.89 | 10.24 | 9.37 | pass |
+| `--signal-gold` #ffd84d | 14.64 | 14.05 | 13.21 | 12.08 | pass |
+| `--signal-amber` #ffa630 | 10.36 | 9.95 | 9.36 | 8.55 | pass |
+| `--signal-orange` #ff7a3d | 7.81 | 7.50 | 7.05 | 6.45 | pass |
+| `--signal-coral` #ff6b8a | 7.44 | 7.15 | 6.72 | 6.15 | pass |
+| `--signal-sky` #4cc3ff | 10.18 | 9.77 | 9.19 | 8.40 | pass |
 | `--accent-text` red #ff3842 | 5.68 | 5.46 | 5.13 | 4.69 | pass |
 | `--accent-text` teal #00dcc8 | 11.64 | 11.17 | 10.51 | 9.61 | pass |
 | `--accent-text` purple #b877f9 | 6.79 | 6.52 | 6.13 | 5.61 | pass |
@@ -813,6 +819,16 @@ Zero code references, remove from every environment:
 | purple | #8b3fd6 / #ffffff | 5.56 pass |
 | green | #00ff5e / #060608 | 14.91 pass |
 White on raw `#FF000A` is 4.00 (fails AA normal text) — hence `--red-600` fills.
+
+| Signal fill (`--on-signal` text) | fill / text | Ratio |
+|---|---|---|
+| green | #3ddc84 / #060608 | 11.35 pass |
+| gold | #ffd84d / #060608 | 14.64 pass |
+| amber | #ffa630 / #060608 | 10.36 pass |
+| orange | #ff7a3d / #060608 | 7.81 pass |
+| coral | #ff6b8a / #060608 | 7.44 pass |
+| sky | #4cc3ff / #060608 | 10.18 pass |
+Signal pair defaults (2026-12-06): red → green / amber, teal → gold / coral, purple → green / orange; users can pin either (profiles.signal_pos / signal_neg).
 
 **Color literal sweep** (hex/rgb/hsl in `.ts/.tsx/.css` outside `tokens.css`):
 before 467 (≈140 outside the theme folders) → after **2** (the QR code's

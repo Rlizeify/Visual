@@ -8,7 +8,7 @@ import { useProfile } from '../../context/ProfileContext'
 import { supabase } from '../../lib/supabase'
 import { clearAuth as clearSpotifyAuth, disconnectSpotify } from '../../services/spotify/tokens'
 import { setSpotifyLink, useSpotifyLink, isSpotifyLinked } from '../spotifySession'
-import AccentPicker from './AccentPicker'
+import AccentPicker, { SignalPicker } from './AccentPicker'
 import Avatar from './Avatar'
 
 interface Props {
@@ -96,6 +96,16 @@ export default function ProfileDropdown({ onClose, anchor }: Props) {
       <section className="dropdown__section">
         <span className="label">Accent</span>
         <AccentPicker />
+      </section>
+
+      <section className="dropdown__section">
+        <span className="label">Positive</span>
+        <SignalPicker kind="pos" label="Positive" />
+      </section>
+
+      <section className="dropdown__section">
+        <span className="label">Negative</span>
+        <SignalPicker kind="neg" label="Negative" />
       </section>
 
       <section className="dropdown__section">

@@ -8,6 +8,12 @@
 //     wins; if the profile has none, the device value is pushed up.
 //
 // The DOM side is just <html data-accent="…">; tokens.css does the rest.
+//
+// Signals: a positive / negative color pair that goes with the accent
+// (--pos / --neg, and site-wide --success / --danger). 'auto' = the
+// accent's default pair; any other value pins a color. Same storage
+// pattern: localStorage `mheu_pos` / `mheu_neg` (pre-paint too) and
+// profiles.signal_pos / signal_neg. <html data-pos / data-neg>.
 
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { supabase } from '../lib/supabase'
@@ -58,6 +64,68 @@ function subscribe(l: () => void) {
   return () => { listeners.delete(l) }
 }
 
+export const SIGNALS = ['green', 'gold', 'amber', 'orange', 'coral', 'sky'] as const
+export type Signal = typeof SIGNALS[number]
+export type SignalChoice = Signal | 'auto'
+export type SignalKind = 'pos' | 'neg'
+export const SIGNAL_LABELS: Record<Signal, string> = {
+  green: 'Green', gold: 'Gold', amber: 'Amber', orange: 'Orange', coral: 'Coral', sky: 'Sky',
+}
+/** Mirrors the per-accent defaults in tokens.css. */
+export const DEFAULT_SIGNALS: Record<Accent, Record<SignalKind, Signal>> = {
+  red: { pos: 'green', neg: 'amber' },
+  teal: { pos: 'gold', neg: 'coral' },
+  purple: { pos: 'green', neg: 'orange' },
+}
+const SIGNAL_KEYS: Record<SignalKind, string> = { pos: 'mheu_pos', neg: 'mheu_neg' }
+const SIGNAL_COLS = { pos: 'signal_pos', neg: 'signal_neg' } as const
+
+export function isSignalChoice(v: unknown): v is SignalChoice {
+  return v === 'auto' || (typeof v === 'string' && (SIGNALS as readonly string[]).includes(v))
+}
+
+function readSignal(k: SignalKind): SignalChoice {
+  try {
+    const v = localStorage.getItem(SIGNAL_KEYS[k])
+    return isSignalChoice(v) ? v : 'auto'
+  } catch {
+    return 'auto'
+  }
+}
+
+let signals: Record<SignalKind, SignalChoice> = typeof window === 'undefined'
+  ? { pos: 'auto', neg: 'auto' }
+  : { pos: readSignal('pos'), neg: readSignal('neg') }
+
+function applySignal(k: SignalKind, v: SignalChoice) {
+  signals = { ...signals, [k]: v }
+  const ds = document.documentElement.dataset
+  if (v === 'auto') delete ds[k]; else ds[k] = v
+  try { localStorage.setItem(SIGNAL_KEYS[k], v) } catch { /* private mode */ }
+  listeners.forEach(l => l())
+}
+
+/** The pos/neg picks ('auto' = follow the accent) and setters. */
+export function useSignals(): {
+  signals: Record<SignalKind, SignalChoice>
+  setSignal: (k: SignalKind, v: SignalChoice) => void
+} {
+  const value = useSyncExternalStore(subscribe, () => signals, () => signals)
+  const { user } = useAuth()
+  const { patchProfile } = useProfile()
+
+  const setSignal = useCallback((k: SignalKind, v: SignalChoice) => {
+    applySignal(k, v)
+    if (!user) return
+    const col = SIGNAL_COLS[k]
+    patchProfile({ [col]: v })
+    supabase.from('profiles').update({ [col]: v }).eq('id', user.id)
+      .then(({ error }) => { if (error) console.warn('[signal] save failed:', error.message) })
+  }, [user, patchProfile])
+
+  return { signals: value, setSignal }
+}
+
 export function useAccent(): { accent: Accent; setAccent: (a: Accent) => void } {
   const accent = useSyncExternalStore(subscribe, () => current, () => DEFAULT_ACCENT)
   const { user } = useAuth()
@@ -78,6 +146,23 @@ export function useAccent(): { accent: Accent; setAccent: (a: Accent) => void } 
 export function useAccentSync(): void {
   const { user } = useAuth()
   const { profile, patchProfile } = useProfile()
+
+  // Signals: a profile value wins; an unset (NULL) column gets the device's.
+  useEffect(() => {
+    if (!user || !profile || profile.id !== user.id) return
+    for (const k of ['pos', 'neg'] as const) {
+      const col = SIGNAL_COLS[k]
+      const fromProfile = profile[col]
+      if (isSignalChoice(fromProfile)) {
+        if (fromProfile !== signals[k]) applySignal(k, fromProfile)
+        continue
+      }
+      const local = signals[k]
+      patchProfile({ [col]: local })
+      supabase.from('profiles').update({ [col]: local }).eq('id', user.id)
+        .then(({ error }) => { if (error) console.warn('[signal] push failed:', error.message) })
+    }
+  }, [user, profile, patchProfile])
 
   useEffect(() => {
     if (!user || !profile || profile.id !== user.id) return
