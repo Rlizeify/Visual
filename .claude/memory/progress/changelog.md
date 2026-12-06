@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-06 — Swipe-down to dismiss on the /gym Swap sheet
+
+- `src/lib/swipeToDismiss.ts`: `useSwipeToDismiss` (grabber/header drag via
+  pointer capture; list pull only at scrollTop 0; dismiss = `shouldDismiss`
+  >25% height or >0.5 px/ms; 250ms out / 200ms back; reduced motion instant;
+  disabled while busy) + `useBodyScrollLock` (position:fixed, iOS-safe).
+- Gotcha: Chrome treats a moving release on a touch-action:none zone as a
+  fling and eats the next tap; cancelling the zone's touchmoves fixes it.
+  Velocity uses event.timeStamp (CDP tests must pass `timestamp`).
+- Investing's `inv-sheet` doesn't use it yet (own inline sheet).
+
 ## 2026-12-06 — /gym: per-lift exercise swap (front end)
 
 - Swap button on lift rows (Today + previewed days, yesterday..+14 by the

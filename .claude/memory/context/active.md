@@ -1,8 +1,14 @@
 # Active Context
 
-**Last updated**: 2026-12-06 (/gym per-lift swap)
+**Last updated**: 2026-12-06 (/gym swap sheet swipe-to-dismiss)
 
 ## Current State
+
+### Swipe-to-dismiss (2026-12-06) — pushed
+
+`useSwipeToDismiss` on the /gym Swap sheet; touch-tested in Chromium iPhone
+emulation (no WebKit here, no real-device test). Investing's detail sheet
+could adopt it.
 
 ### /gym per-lift swap (2026-12-06) — front end pushed to main
 
