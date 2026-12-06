@@ -2,14 +2,17 @@
 // (weight, skip/lift), alerts, lifts with aim and last time, meals,
 // use-up item, recent pain, next 7 days. Tap a day in the strip to
 // preview it (gym_day) and swap its session onto today (gym_swap_day).
+// Each lift row can swap its exercise for that date (LiftSwap).
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { rpc, useGym, type Brief, type DayData, type Lift, type Override, type ScheduleDay, type TodayData } from '../lib/api'
+import { rpc, useGym, withSession, type Brief, type DayData, type Lift, type Override, type ScheduleDay, type TodayData } from '../lib/api'
 import { cap, longDay, num, shortDay, slotLabel, wallTime } from '../lib/format'
 import { Empty, Failed, Loading, NoCoachData, Section, Updated } from '../components/TabStatus'
+import { LiftSwap } from '../components/LiftSwap'
+import { isSwappableDate } from '../lib/swap'
 
 export default function TodayTab() {
-  const { data, error, loading, reload } = useGym<TodayData>('gym_today')
+  const { data, error, loading, reload, mutate } = useGym<TodayData>('gym_today')
   const [sel, setSel] = useState<string | null>(null)
   // Schedule returned by a swap, shown until Today reloads.
   const [swapSched, setSwapSched] = useState<ScheduleDay[] | null>(null)
@@ -63,7 +66,10 @@ export default function TodayTab() {
         <Section title="Lifts">
           {b.session.length === 0
             ? <Empty>No lifts scheduled.</Empty>
-            : <ol className="gym-lifts">{b.session.map(l => <LiftRow key={l.sort_order} l={l} repFloor={data.rep_floor} />)}</ol>}
+            : <ol className="gym-lifts">{b.session.map(l => (
+              <LiftRow key={l.sort_order} l={l} repFloor={data.rep_floor}
+                swap={isSwappableDate(b.date, data.today) ? { date: b.date, onSession: s => mutate(d => withSession(d, b.date, s)) } : undefined} />
+            ))}</ol>}
         </Section>
       )}
 
@@ -143,7 +149,7 @@ function DayPreview({ date, today, todayLabel, repFloor, onClose, onChanged }: {
   date: string; today: string; todayLabel: string; repFloor?: number
   onClose: () => void; onChanged: (sched: ScheduleDay[] | null) => void
 }) {
-  const { data, error, loading } = useGym<DayData>('gym_day', { p_date: date })
+  const { data, error, loading, mutate } = useGym<DayData>('gym_day', { p_date: date })
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const ref = useRef<HTMLDivElement>(null)
@@ -197,7 +203,10 @@ function DayPreview({ date, today, todayLabel, repFloor, onClose, onChanged }: {
             )}
             {lifting && (b.session.length === 0
               ? <Empty>No lifts scheduled.</Empty>
-              : <ol className="gym-lifts">{b.session.map(l => <LiftRow key={l.sort_order} l={l} repFloor={repFloor} />)}</ol>)}
+              : <ol className="gym-lifts">{b.session.map(l => (
+                <LiftRow key={l.sort_order} l={l} repFloor={repFloor}
+                  swap={isSwappableDate(b.date, today) ? { date: b.date, onSession: s => mutate(d => withSession(d, b.date, s)) } : undefined} />
+              ))}</ol>)}
             {!lifting && <Empty>{cap(b.day.kind)} day. Nothing to lift.</Empty>}
           </>
         )}
@@ -210,7 +219,11 @@ function previewMark(o: Override): string {
   return o.status === 'skip' ? 'Skipped' : 'Extra lift day'
 }
 
-function LiftRow({ l, repFloor }: { l: Lift; repFloor?: number }) {
+function LiftRow({ l, repFloor, swap }: {
+  l: Lift; repFloor?: number
+  /** Set only for lift days inside the swap window. */
+  swap?: { date: string; onSession: (s: Lift[]) => void }
+}) {
   const aim = l.target_lb !== null && l.target_lb !== undefined
     ? `${num(l.target_lb, Number(l.target_lb) % 1 ? 1 : 0)} lb, ${l.rep_low ?? repFloor ?? 8}+ reps`
     : null
@@ -243,6 +256,7 @@ function LiftRow({ l, repFloor }: { l: Lift; repFloor?: number }) {
         </div>
       )}
       {l.cues && <p className="muted gym-small">{l.cues}</p>}
+      {swap && <LiftSwap date={swap.date} lift={l} onSession={swap.onSession} />}
     </li>
   )
 }
