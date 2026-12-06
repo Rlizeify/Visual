@@ -19,10 +19,8 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { handler as authHandler } from './_handlers/auth.js'
 import { handler as healthHandler } from './_handlers/health.js'
 import { handler as marketSnapshotHandler } from './_handlers/market-snapshot.js'
-import { handler as casinoHandler } from './_handlers/casino.js'
 import { handler as adminUsersHandler } from './_handlers/admin/users.js'
 import { handler as adminPresetsHandler } from './_handlers/admin/presets.js'
-import { handler as adminCasinoHandler } from './_handlers/admin/casino.js'
 
 // Admin routes use a dot-namespaced _route ("admin.users", "admin.presets",
 // etc.) so the same dispatcher can fan out to /api/admin/<endpoint>
@@ -35,8 +33,6 @@ function adminDispatch(req: VercelRequest, res: VercelResponse, sub: string) {
       return adminUsersHandler(req, res)
     case 'presets':
       return adminPresetsHandler(req, res)
-    case 'casino':
-      return adminCasinoHandler(req, res)
     default:
       return res.status(404).json({ error: `Unknown admin route: admin.${sub}` })
   }
@@ -56,8 +52,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return healthHandler(req, res)
     case 'market-snapshot':
       return marketSnapshotHandler(req, res)
-    case 'casino':
-      return casinoHandler(req, res)
     default:
       return res.status(404).json({ error: `Unknown route: ${route ?? '(missing)'}` })
   }
