@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-05 — Remove Fund tab and Casino
+
+- Deleted `features/fund`, `features/casino`, `api/_handlers/{fund-market,casino,admin/casino}.ts`,
+  `components/Tour.tsx` + `lib/tour.ts`, `ChipRequestsTab`, rewrites, `--cmap-*` and
+  casino tokens, `chip`/`lock` icons, `plotly.js-gl3d-dist-min`. Cron market-snapshot
+  now refreshes only the Investing snapshot; keepalive unchanged.
+- Song 2FA decoupled (comments + admin label only); its table and grant are kept.
+- Migration `20261205000001_drop_fund_casino.sql` written, NOT APPLIED (declined).
+
 ## 2026-11-08 — Fund bookmarks + casino link
 
 - `features/fund/components/Bookmarks.tsx`: section bookmarks (fixed left

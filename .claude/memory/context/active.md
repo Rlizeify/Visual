@@ -1,44 +1,21 @@
 # Active Context
 
-**Last updated**: 2026-11-08 (casino)
+**Last updated**: 2026-12-05 (Fund + Casino removal)
 
 ## Current State
 
-### Casino (2026-11-08) — live; migrations 000004 + 000005 applied and verified
+### Fund + Casino removed (2026-12-05) — code live; DB drop pending
 
-`/casino` for every signed-in account: Blackjack + Hold'em shared tables
-(server deals, Realtime sync), Roulette, Ride the Bus, chip requests →
-Admin → Chips, Liftoff (crash). Deal/flip/spin animations. Owner: play two accounts.
-Not yet verified with two live accounts.
-NEXT (owner asked): earn chips while the visualizer plays music (50–1,000
-per minute, weighted 100–400, streak bonus to a cap); later a chip shop for
-card backs / table designs.
-
-### Fund live market data (2026-11-08) — applied and pushed
-
-Benchmark (S&P 500 TR), T-bill rf, CPI on /fund via `fund_market` +
-`/api/fund-market`. Migration 20261108000003 applied by owner, verified in
-pg_catalog (RLS, read policy only, no anon). Not verified
-signed in on /fund (needs fund grant + song).
-
-### Fund ledger + analysis (2026-11-08) — applied and pushed
-
-`/fund` is now the shared spreadsheet (seeded once from the owner's private
-statement, 2025-01 on; seed data NOT in git — the repo is public),
-per-member capital accounts (50/50 default, custom split per row), change
-log, stats, Monte Carlo forecast with sliders/presets, Greeks, 3D surfaces,
-calculus. Migration 20261108000002 applied by owner, verified (SQL
-Editor). Not verified signed in (needs fund grant + song); sections checked
-in a throwaway harness at 1024 and 375px.
-
-### Fund tab song unlock (2026-11-08) — applied and pushed
-
-`fund` feature + `/fund` placeholder. Nav tab shows only while Spotify
-plays one of 5 songs in `fund_unlock_songs` (migration 20261108000001,
-applied by owner 2026-11-08, verified).
-Spotify polling is now ref-counted (visualizer + shell share one loop).
-Next: owner grants Fund in Admin → Users; later Fund auth steps
-(server-checked).
+Fund tab and Casino deleted (frontend, API routes, cron fund-market refresh,
+Plotly, tokens, Admin → Chips). Nav: Visualizer + Investing (+ Admin).
+Song 2FA kept as-is: `app/songUnlock.ts`, `fund_unlock_songs` (5 rows),
+`'fund'` grant (admin label "Song 2FA"); no route sets `songUnlock` now.
+Per-user song-2FA rework is the next session.
+PENDING: `20261205000001_drop_fund_casino.sql` (NOT APPLIED — the
+apply_migration call was declined). Backup taken outside the repo:
+`Desktop/mheu-backups/2026-12-05-fund-casino/` (md5-checked).
+Vercel CLI is logged out (device login), so `vercel env ls/rm` and
+`vercel --prod` weren't run; Git push deployed.
 
 ### Security + feature permissions (2026-11-08) — applied and pushed
 

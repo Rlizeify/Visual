@@ -63,21 +63,11 @@
   `requiresRole: 'admin'` → `profiles.is_admin` (UI only; API re-checks);
   `feature` → `public.feature_access` grant (UI; RLS `has_feature()` enforces).
   Defaults: visualizer + investing (`handle_new_user`); all else manual.
-- Fund (`/fund`, `songUnlock: true`): tab listed only while the user's
+- Song 2FA (`songUnlock: true` on a route): listed only while the user's
   Spotify plays a song in `fund_unlock_songs` (fuzzy match,
-  `app/songUnlock.ts`). Browser-side first step, not the lock.
-  Page = shared ledger (`fund_members`/`fund_entries`/`fund_entry_history`,
-  RLS `has_feature('fund')`, Realtime) + stats, Monte Carlo forecast,
-  Greeks, 3D, calculus, what-if scenarios (`features/fund/lib/*`), guided
-  tour (`components/Tour.tsx`, steps in `features/fund/tourSteps.ts`). Repo is
-  PUBLIC: never commit fund numbers. Plotly gl3d is lazy, /fund only;
-  chart colors = `--cmap-*` jet tokens.
-- Casino (`/casino`, every signed-in account): play-money chips only.
-  Server deals: `api/_handlers/casino.ts` runs `features/casino/lib/*`
-  engines, `casino_commit()` writes state + deck + chips in one versioned
-  txn. Deck in `casino_secrets` (no grants); hole cards `casino_hands`
-  (own row only). Chip requests → Admin → Chips (super admins). Engines
-  imported by the API need `.js` relative imports (Vercel runs native ESM).
+  `app/songUnlock.ts`); eligibility = `'fund'` grant (names kept from the
+  retired Fund tab). Browser-side, not the lock. No route uses it now.
+- API-imported `src/` modules need `.js` relative imports (native ESM).
 - `profiles.is_admin`/`id` are not client-writable (column grants + trigger).
   Only super admins (`SUPER_ADMIN_EMAILS`) can grant/revoke admin.
 - Passwords: `src/lib/password.ts` (12+, upper/lower/digit/symbol, HIBP).
@@ -91,7 +81,7 @@
 ## Admin
 
 Sections registry `src/features/admin/sections.ts`: Users, Passwords,
-Presets, Chips. Every write goes through `web/api/_handlers/admin/*` with
+Presets. Every write goes through `web/api/_handlers/admin/*` with
 `requireAdmin` from `web/api/_admin.ts` (the only admin helper).
 
 ## API Architecture (web)
@@ -99,11 +89,9 @@ Presets, Chips. Every write goes through `web/api/_handlers/admin/*` with
 Exactly **2** serverless functions in `web/api/` (Hobby limit is 12):
 
 - `api/index.ts` — reads `?_route=` from `vercel.json` rewrites → `auth`,
-  `health`, `market-snapshot`, `fund-market`, `casino`, `admin.users`,
-  `admin.presets`, `admin.casino`.
+  `health`, `market-snapshot`, `admin.users`, `admin.presets`.
 - `api/cron.ts` — CRON_SECRET bearer gate, `?job=` → `keepalive`
-  (daily 00:00 UTC) and `market-snapshot` (weekdays 21:30 UTC; also
-  refreshes `fund_market`: S&P 500 TR, T-bill/fed funds, CPI; keyless).
+  (daily 00:00 UTC) and `market-snapshot` (weekdays 21:30 UTC).
 
 Underscore paths (`_handlers/`, `_admin.ts`, `_auth.ts`, `_db.ts`, `_jwt.ts`)
 are excluded from the function count. Per-handler auth lives in each handler;
