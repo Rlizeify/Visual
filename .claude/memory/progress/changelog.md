@@ -7,7 +7,9 @@
   casino tokens, `chip`/`lock` icons, `plotly.js-gl3d-dist-min`. Cron market-snapshot
   now refreshes only the Investing snapshot; keepalive unchanged.
 - Song 2FA decoupled (comments + admin label only); its table and grant are kept.
-- Migration `20261205000001_drop_fund_casino.sql` written, NOT APPLIED (declined).
+- Migration `20261205000001_drop_fund_casino.sql` APPLIED (owner ran it after a
+  fix: casino functions dropped before their row-type tables). 10 tables +
+  9 functions gone; fund_unlock_songs (5), its policy, 2 'fund' grants kept.
 
 ## 2026-11-08 — Fund bookmarks + casino link
 

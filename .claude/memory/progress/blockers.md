@@ -12,11 +12,6 @@
 **Impact**: Migrations 20261103000001/2/3 unapplied; 9 dead env vars still in
 Vercel; no cron-200, logs or advisors checks; signed-in test:responsive skipped.
 
-## Fund/Casino schema drop not applied
-**Since**: 2026-12-05
-**Waiting on**: Owner approval of `apply_migration` for `20261205000001_drop_fund_casino.sql`
-**Impact**: 10 Fund/Casino tables + 9 functions still in the DB (unused by code). Backup done.
-
 ## Vercel CLI logged out
 **Since**: 2026-12-05
 **Waiting on**: Owner — `npx vercel login` (device code)

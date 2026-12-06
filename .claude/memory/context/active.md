@@ -4,15 +4,15 @@
 
 ## Current State
 
-### Fund + Casino removed (2026-12-05) — code live; DB drop pending
+### Fund + Casino removed (2026-12-05) — done
 
 Fund tab and Casino deleted (frontend, API routes, cron fund-market refresh,
 Plotly, tokens, Admin → Chips). Nav: Visualizer + Investing (+ Admin).
 Song 2FA kept as-is: `app/songUnlock.ts`, `fund_unlock_songs` (5 rows),
 `'fund'` grant (admin label "Song 2FA"); no route sets `songUnlock` now.
 Per-user song-2FA rework is the next session.
-PENDING: `20261205000001_drop_fund_casino.sql` (NOT APPLIED — the
-apply_migration call was declined). Backup taken outside the repo:
+DB: `20261205000001_drop_fund_casino.sql` APPLIED (owner ran it; MCP
+apply_migration is declined at the prompt). Backup outside the repo:
 `Desktop/mheu-backups/2026-12-05-fund-casino/` (md5-checked).
 Vercel CLI is logged out (device login), so `vercel env ls/rm` and
 `vercel --prod` weren't run; Git push deployed.

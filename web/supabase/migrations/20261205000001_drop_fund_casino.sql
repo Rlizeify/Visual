@@ -1,8 +1,8 @@
 -- Drop the retired Fund tab and Casino schema.
 --
--- STATUS: NOT APPLIED (apply_migration declined at the permission prompt;
--- a first manual run failed on function->table row-type dependencies and
--- rolled back, fixed by dropping the functions first; backup taken).
+-- STATUS: APPLIED 2026-12-05 (run by the owner in the SQL editor; the
+-- first run failed on function->table row-type dependencies and rolled
+-- back, fixed by dropping the functions first). Verified via pg_catalog.
 --
 -- Rows were exported first to a folder outside the repo (JSON per table,
 -- row-count manifest, md5-checked against the DB, plus the function
