@@ -62,6 +62,10 @@ export interface Lift {
   muscle: string
   slot_position: string | null
   sets: number | null
+  rep_low?: number | null
+  rep_high?: number | null
+  /** Last time's working-set reps, e.g. "10 / 9". */
+  top_reps?: string | null
   keeper: boolean
   call: string | null
   cues: string | null

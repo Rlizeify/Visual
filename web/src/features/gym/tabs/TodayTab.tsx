@@ -212,8 +212,11 @@ function previewMark(o: Override): string {
 
 function LiftRow({ l, repFloor }: { l: Lift; repFloor?: number }) {
   const aim = l.target_lb !== null && l.target_lb !== undefined
-    ? `${num(l.target_lb, Number(l.target_lb) % 1 ? 1 : 0)} lb, ${repFloor ?? 8}+ reps`
+    ? `${num(l.target_lb, Number(l.target_lb) % 1 ? 1 : 0)} lb, ${l.rep_low ?? repFloor ?? 8}+ reps`
     : null
+  const range = l.rep_low != null && l.rep_high != null ? `${l.rep_low}–${l.rep_high} reps` : null
+  const head = [l.sets ? `${l.sets} sets` : null, range].filter(Boolean).join(' · ')
+  const call = l.call === 'same weight, beat reps' && l.top_reps ? `Beat ${l.top_reps}` : cap(l.call)
   return (
     <li className="gym-lift">
       <div className="gym-lift__head">
@@ -221,11 +224,11 @@ function LiftRow({ l, repFloor }: { l: Lift; repFloor?: number }) {
           {l.exercise}
           {l.keeper && <span className="gym-star" title="Keeper" aria-label="Keeper"> ★</span>}
         </span>
-        {l.sets ? <span className="faint gym-num">{l.sets} sets</span> : null}
+        {head ? <span className="faint gym-num gym-lift__sets">{head}</span> : null}
       </div>
       <p className="faint gym-small">{[cap(l.muscle), l.slot_position].filter(Boolean).join(' · ')}</p>
       {aim && <p className="gym-lift__aim">{aim}</p>}
-      {l.call && <p className={l.call === 'go up' ? 'gym-lift__call is-up' : 'gym-lift__call'}>{cap(l.call)}</p>}
+      {l.call && <p className={l.call === 'go up' ? 'gym-lift__call is-up' : 'gym-lift__call'}>{call}</p>}
       {l.last_sets && (
         <p className="gym-small">
           <span className="faint">Last{l.last_date ? ` ${shortDay(l.last_date)}` : ''}:</span> <span className="gym-num">{l.last_sets}</span>

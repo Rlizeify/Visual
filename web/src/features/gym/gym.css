@@ -84,6 +84,7 @@
 }
 .gym-lift__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
 .gym-lift__name { font-size: var(--text-lg); font-weight: 600; min-width: 0; }
+.gym-lift__sets { flex-shrink: 0; text-align: right; }
 .gym-lift__aim { font-size: var(--text-xl); font-weight: 600; font-variant-numeric: tabular-nums; }
 .gym-lift__call { font-size: var(--text-sm); color: var(--text-secondary); }
 .gym-lift__call.is-up { color: var(--accent-text); }

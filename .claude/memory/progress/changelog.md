@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06 — /gym lifts: rep range + "Beat N"
+
+- Lift rows show "3 sets · 8–12 reps" from the brief's rep_low/rep_high;
+  "same weight, beat reps" reads "Beat {top_reps}". Aim line uses the lift's
+  rep_low instead of the global rep floor.
+
 ## 2026-12-06 — /gym Today: day preview + swap
 
 - Strip days are buttons; tapping one previews it via `gym_day(p_date)`
