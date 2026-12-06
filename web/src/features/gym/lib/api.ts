@@ -8,9 +8,15 @@ export type Role = 'owner' | 'viewer'
 
 export interface Base { role: Role; today?: string; updated_at?: string }
 
+/** A failed gym_* call; `code` is the Postgres SQLSTATE when there is one. */
+export class RpcError extends Error {
+  code: string | null
+  constructor(message: string, code: string | null) { super(message); this.code = code }
+}
+
 export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(fn, args)
-  if (error) throw new Error(error.message || 'Request failed')
+  if (error) throw new RpcError(error.message || 'Request failed', error.code || null)
   return data as T
 }
 
@@ -51,7 +57,12 @@ export function useGym<T extends Base>(fn: string, args?: Record<string, unknown
     return () => document.removeEventListener('visibilitychange', onVis)
   }, [load])
 
-  return { data, error, loading, reload: load }
+  /** Patch the loaded data in place (e.g. a swap's returned session). */
+  const mutate = useCallback((fn: (d: T) => T) => {
+    setData(d => (d ? fn(d) : d))
+  }, [])
+
+  return { data, error, loading, reload: load, mutate }
 }
 
 // ---- Shapes returned by the gym_* functions ---------------------------
@@ -80,6 +91,49 @@ export interface Lift {
   plateaued: boolean | null
   days_since_pr: number | null
   all_time_best: number | null
+  /** True when this date's slot shows a swap, not the planned lift. */
+  swapped?: boolean
+  /** The lift the plan has in this slot (equals exercise when not swapped). */
+  default_exercise?: string | null
+}
+
+/** gym_swap_options(p_date, p_slot): one row per candidate, sorted by rank. */
+export interface SwapOption {
+  exercise: string
+  slot_position: string | null
+  same_position: boolean
+  rank: number
+  is_default: boolean
+  is_showing: boolean
+  next_up: boolean
+  keeper: boolean
+  equipment: string | null
+  rep_low: number | null
+  rep_high: number | null
+  cues: string | null
+  last_date: string | null
+  last_sets: string | null
+  plateaued: boolean | null
+  days_since_pr: number | null
+}
+
+/** gym_swap_exercise: `session` is that date's brief.session, same item shape. */
+export interface SwapResult { result: string; session: Lift[] }
+
+/** p_slot is always the session item's sort_order. */
+export function swapOptions(date: string, slot: number): Promise<SwapOption[]> {
+  return rpc<SwapOption[] | null>('gym_swap_options', { p_date: date, p_slot: slot }).then(r => r ?? [])
+}
+
+/** exercise null = undo the day's swap; keep = use it from now on. */
+export function swapExercise(date: string, slot: number, exercise: string | null, keep = false): Promise<SwapResult> {
+  return rpc<SwapResult>('gym_swap_exercise', { p_date: date, p_slot: slot, p_exercise: exercise, p_keep: keep })
+}
+
+/** Put a swap's returned session into gym_today / gym_day data for that date. */
+export function withSession<T extends { brief?: Brief }>(d: T, date: string, session: Lift[]): T {
+  if (!d.brief || d.brief.date !== date) return d
+  return { ...d, brief: { ...d.brief, session } }
 }
 
 export interface WeekReview {
