@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom'
 import { swapExercise, swapOptions, type Lift, type SwapOption } from '../lib/api'
 import { shortDay } from '../lib/format'
 import { groupSwapOptions, repRange, swapErrorMessage } from '../lib/swap'
+import { useBodyScrollLock, useSwipeToDismiss } from '../../../lib/swipeToDismiss'
 
 export function LiftSwap({ date, lift, onSession }: { date: string; lift: Lift; onSession: (s: Lift[]) => void }) {
   const [open, setOpen] = useState(false)
@@ -50,7 +51,14 @@ function SwapSheet({ date, lift, rowBusy, onClose, onSession }: {
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [keep, setKeep] = useState(false) // unchecked on every open (sheet mounts fresh)
+  const overlay = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
+  const handle = useRef<HTMLDivElement>(null)
+  const body = useRef<HTMLDivElement>(null)
+
+  useBodyScrollLock()
+  // Off while a swap is in flight, so a result never lands on a closed sheet.
+  useSwipeToDismiss({ overlayRef: overlay, panelRef: panel, handleRef: handle, scrollRef: body, enabled: !busy, onDismiss: onClose })
 
   useEffect(() => {
     let live = true
@@ -60,12 +68,7 @@ function SwapSheet({ date, lift, rowBusy, onClose, onSession }: {
     return () => { live = false }
   }, [date, lift.sort_order])
 
-  useEffect(() => {
-    panel.current?.focus()
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = prev }
-  }, [])
+  useEffect(() => { panel.current?.focus() }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) onClose() }
@@ -96,22 +99,25 @@ function SwapSheet({ date, lift, rowBusy, onClose, onSession }: {
   ].filter(s => s.items.length > 0) : []
 
   return createPortal(
-    <div className="gym-sheet" onClick={() => { if (!busy) onClose() }}>
+    <div ref={overlay} className="gym-sheet" onClick={() => { if (!busy) onClose() }}>
       <div ref={panel} className="gym-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="gym-sheet-title"
         tabIndex={-1} onClick={e => e.stopPropagation()}>
-        <div className="gym-sheet__head">
-          <div className="gym-sheet__titles">
-            <p className="eyebrow">{shortDay(date)} · swap</p>
-            <h2 id="gym-sheet-title" className="gym-sheet__title">{lift.exercise}</h2>
+        <div ref={handle} className="gym-sheet__drag">
+          <span className="gym-sheet__grabber" aria-hidden="true" />
+          <div className="gym-sheet__head">
+            <div className="gym-sheet__titles">
+              <p className="eyebrow">{shortDay(date)} · swap</p>
+              <h2 id="gym-sheet-title" className="gym-sheet__title">{lift.exercise}</h2>
+            </div>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={onClose} disabled={busy}>Close</button>
           </div>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={onClose} disabled={busy}>Close</button>
         </div>
         <label className="gym-sheet__keep">
           <input type="checkbox" checked={keep} disabled={busy} onChange={e => setKeep(e.target.checked)} />
           <span>Use from now on</span>
         </label>
         {err && <p className="gym-err" role="alert">{err}</p>}
-        <div className="gym-sheet__body" aria-busy={busy || (!options && !loadErr)}>
+        <div ref={body} className="gym-sheet__body" aria-busy={busy || (!options && !loadErr)}>
           {loadErr ? <p className="gym-err" role="alert">{loadErr}</p>
             : !groups ? <p className="faint gym-loading">Loading…</p>
             : sections.length === 0 ? <p className="faint gym-empty">No other lifts for this slot.</p>
