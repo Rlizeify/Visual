@@ -94,7 +94,7 @@ export default function TrainingTab() {
                       <p>
                         {x.name}
                         {x.comparable === false && <span className="gym-flag">not comparable</span>}
-                        {x.increase_next && <span className="gym-flag is-ok">go up next</span>}
+                        {x.increase_next && <span className="gym-flag is-pos">go up next</span>}
                       </p>
                       <p className="gym-num gym-small">{x.sets.map(setText).join(', ') || '–'}</p>
                       {(x.setting || x.notes) && (
@@ -138,7 +138,7 @@ function ExerciseItem({ e, open, onToggle, sessions, thisYear }: {
           {e.is_current
             ? (e.days_since_pr != null ? `${e.days_since_pr}d since PR` : 'current')
             : `${sessions.length || 'no'} session${sessions.length === 1 ? '' : 's'}`}
-          {e.plateaued && <span className="gym-flag is-warn">plateau</span>}
+          {e.plateaued && <span className="gym-flag is-neg">plateau</span>}
         </span>
       </button>
       {open && (

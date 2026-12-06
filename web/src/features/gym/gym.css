@@ -83,7 +83,13 @@
   border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4);
 }
 .gym-lift__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
-.gym-lift__name { font-size: var(--text-lg); font-weight: 600; min-width: 0; }
+.gym-lift__name { font-size: var(--text-lg); font-weight: 600; min-width: 0; color: var(--accent-text); }
+/* Check-off: box before the name; a checked row collapses to box + name. */
+.gym-lift__head--check { justify-content: flex-start; align-items: center; }
+.gym-lift__head--check .gym-lift__name { flex: 1; }
+.gym-lift__head--check .gym-check { margin: calc(var(--space-2) * -1) 0 calc(var(--space-2) * -1) calc(var(--space-2) * -1); }
+.gym-lift.is-done { padding-block: var(--space-2); border-color: color-mix(in srgb, var(--pos) 35%, transparent); background: color-mix(in srgb, var(--pos) 6%, var(--surface-1)); }
+.gym-lift.is-done .gym-lift__name { color: var(--pos); }
 .gym-lift__sets { flex-shrink: 0; text-align: right; }
 .gym-lift__aim { font-size: var(--text-xl); font-weight: 600; font-variant-numeric: tabular-nums; }
 .gym-lift__call { font-size: var(--text-sm); color: var(--text-secondary); }
@@ -101,6 +107,9 @@
 .gym-flag.is-danger { border-color: var(--danger-border); color: var(--danger); background: var(--danger-bg); }
 .gym-flag.is-warn { border-color: var(--warning); color: var(--warning); background: var(--warning-bg); }
 .gym-flag.is-ok { border-color: var(--success); color: var(--success); background: var(--success-bg); }
+/* The accent's signal pair (tokens.css --pos / --neg). */
+.gym-flag.is-pos { border-color: var(--pos); color: var(--pos); background: color-mix(in srgb, var(--pos) 10%, transparent); }
+.gym-flag.is-neg { border-color: var(--neg); color: var(--neg); background: color-mix(in srgb, var(--neg) 10%, transparent); }
 
 .gym-strip-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .gym-strip { list-style: none; display: grid; grid-template-columns: repeat(7, minmax(72px, 1fr)); gap: var(--space-2); }
@@ -189,6 +198,8 @@
 .gym-check span { position: relative; color: var(--accent-on-fill); font-size: var(--text-sm); font-weight: 700; }
 .gym-check.is-on::before { background: var(--accent-fill); border-color: var(--accent-fill); }
 .gym-check.is-off::before { border-style: dashed; opacity: 0.5; }
+.gym-check--pos.is-on::before { background: var(--pos); border-color: var(--pos); }
+.gym-check--pos span { color: var(--on-signal); }
 
 /* ---- Pantry ------------------------------------------------------ */
 .gym-store { font-size: var(--text-md); }

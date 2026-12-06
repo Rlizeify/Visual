@@ -1,5 +1,5 @@
 // Today: modeled on the 4:08 AM email. Day + headline, quick inputs
-// (weight, skip/lift), lifts with aim and last time, meals,
+// (weight, skip/lift), lifts with aim and last time (check off when done), meals,
 // use-up item, recent pain, next 7 days. Tap a day in the strip to
 // preview it (gym_day) and swap its session onto today (gym_swap_day).
 // Each lift row can swap its exercise for that date (LiftSwap).
@@ -10,10 +10,12 @@ import { cap, longDay, num, shortDay, slotLabel, wallTime } from '../lib/format'
 import { Empty, Failed, Loading, NoCoachData, Section, Updated } from '../components/TabStatus'
 import { LiftSwap } from '../components/LiftSwap'
 import { isSwappableDate } from '../lib/swap'
+import { useDoneLifts } from '../lib/done'
 
 export default function TodayTab() {
   const { data, error, loading, reload, mutate } = useGym<TodayData>('gym_today')
   const [sel, setSel] = useState<string | null>(null)
+  const done = useDoneLifts(data?.brief?.date ?? '', data?.today)
   // Schedule returned by a swap, shown until Today reloads.
   const [swapSched, setSwapSched] = useState<ScheduleDay[] | null>(null)
   useEffect(() => { setSwapSched(null) }, [data])
@@ -52,6 +54,7 @@ export default function TodayTab() {
             ? <Empty>No lifts scheduled.</Empty>
             : <ol className="gym-lifts">{b.session.map(l => (
               <LiftRow key={l.sort_order} l={l} repFloor={data.rep_floor}
+                done={b.date === data.today ? { checked: done.isDone(l), onToggle: () => done.toggle(l) } : undefined}
                 swap={isSwappableDate(b.date, data.today) ? { date: b.date, onSession: s => mutate(d => withSession(d, b.date, s)) } : undefined} />
             ))}</ol>}
         </Section>
@@ -196,10 +199,12 @@ function previewMark(o: Override): string {
   return o.status === 'skip' ? 'Skipped' : 'Extra lift day'
 }
 
-function LiftRow({ l, repFloor, swap }: {
+function LiftRow({ l, repFloor, swap, done }: {
   l: Lift; repFloor?: number
   /** Set only for lift days inside the swap window. */
   swap?: { date: string; onSession: (s: Lift[]) => void }
+  /** Today only: device-local check-off; checked rows collapse to the name. */
+  done?: { checked: boolean; onToggle: () => void }
 }) {
   const aim = l.target_lb !== null && l.target_lb !== undefined
     ? `${num(l.target_lb, Number(l.target_lb) % 1 ? 1 : 0)} lb, ${l.rep_low ?? repFloor ?? 8}+ reps`
@@ -207,13 +212,31 @@ function LiftRow({ l, repFloor, swap }: {
   const range = l.rep_low != null && l.rep_high != null ? `${l.rep_low}–${l.rep_high} reps` : null
   const head = [l.sets ? `${l.sets} sets` : null, range].filter(Boolean).join(' · ')
   const call = l.call === 'same weight, beat reps' && l.top_reps ? `Beat ${l.top_reps}` : cap(l.call)
+  const checked = !!done?.checked
+  const name = (
+    <span className="gym-lift__name">
+      {l.exercise}
+      {l.keeper && <span className="gym-star" title="Keeper" aria-label="Keeper"> ★</span>}
+    </span>
+  )
+  const box = done && (
+    <button type="button" className={`gym-check gym-check--pos${checked ? ' is-on' : ''}`} aria-pressed={checked}
+      aria-label={`${checked ? 'Uncheck' : 'Check off'} ${l.exercise}`} onClick={done.onToggle}>
+      <span aria-hidden>{checked ? '✓' : ''}</span>
+    </button>
+  )
+  if (checked) {
+    return (
+      <li className="gym-lift is-done">
+        <div className="gym-lift__head gym-lift__head--check">{box}{name}</div>
+      </li>
+    )
+  }
   return (
     <li className="gym-lift">
-      <div className="gym-lift__head">
-        <span className="gym-lift__name">
-          {l.exercise}
-          {l.keeper && <span className="gym-star" title="Keeper" aria-label="Keeper"> ★</span>}
-        </span>
+      <div className={`gym-lift__head${box ? ' gym-lift__head--check' : ''}`}>
+        {box}
+        {name}
         {head ? <span className="faint gym-num gym-lift__sets">{head}</span> : null}
       </div>
       <p className="faint gym-small">{[cap(l.muscle), l.slot_position].filter(Boolean).join(' · ')}</p>
@@ -227,9 +250,9 @@ function LiftRow({ l, repFloor, swap }: {
       )}
       {(l.pain_last_time || l.light_headed_before || l.plateaued) && (
         <div className="gym-flags">
-          {l.pain_last_time && <span className="gym-flag is-danger">Pain last time</span>}
-          {l.light_headed_before && <span className="gym-flag is-warn">Light-headed before</span>}
-          {l.plateaued && <span className="gym-flag is-warn">Plateau</span>}
+          {l.pain_last_time && <span className="gym-flag is-neg">Pain last time</span>}
+          {l.light_headed_before && <span className="gym-flag is-neg">Light-headed before</span>}
+          {l.plateaued && <span className="gym-flag is-neg">Plateau</span>}
         </div>
       )}
       {l.cues && <p className="muted gym-small">{l.cues}</p>}

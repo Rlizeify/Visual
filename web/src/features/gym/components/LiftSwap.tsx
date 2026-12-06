@@ -154,8 +154,8 @@ function OptionButton({ o, disabled, onPick }: { o: SwapOption; disabled: boolea
       </span>
       {(o.next_up || o.plateaued) && (
         <span className="gym-flags">
-          {o.next_up && <span className="gym-flag is-ok">Next in rotation</span>}
-          {o.plateaued && <span className="gym-flag is-warn">Plateaued</span>}
+          {o.next_up && <span className="gym-flag is-pos">Next in rotation</span>}
+          {o.plateaued && <span className="gym-flag is-neg">Plateaued</span>}
         </span>
       )}
     </button>
