@@ -128,7 +128,7 @@ export interface BodyData extends Base {
 export interface BoardExercise {
   id: number
   name: string
-  position: string
+  position: string | null
   rotation_order: number
   is_current: boolean
   current_since: string | null

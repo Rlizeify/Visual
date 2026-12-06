@@ -40,8 +40,9 @@ export default function TrainingTab() {
         {board.length === 0 ? <Empty>No exercises yet.</Empty> : (
           <div className="gym-board">
             {board.map(m => {
-              const positions = [...POSITIONS, ...new Set(m.exercises.map(e => e.position).filter(p => !POSITIONS.includes(p)))]
-                .filter(p => m.exercises.some(e => e.position === p))
+              const pos = (e: BoardExercise) => e.position || 'other'
+              const positions = [...POSITIONS, ...new Set(m.exercises.map(pos).filter(p => !POSITIONS.includes(p)))]
+                .filter(p => m.exercises.some(e => pos(e) === p))
               return (
                 <div key={m.muscle} className="gym-card gym-muscle">
                   <h3 className="gym-muscle__name">{cap(m.muscle)}</h3>
@@ -49,7 +50,7 @@ export default function TrainingTab() {
                     <div key={p} className="gym-pos">
                       <p className="gym-pos__label faint">{cap(p)}</p>
                       <ul className="gym-pos__list">
-                        {m.exercises.filter(e => e.position === p).map(e => (
+                        {m.exercises.filter(e => pos(e) === p).map(e => (
                           <ExerciseItem key={e.id} e={e} open={open === e.id}
                             onToggle={() => setOpen(open === e.id ? null : e.id)}
                             sessions={sessionsBy.get(e.id) ?? []} thisYear={thisYear} />

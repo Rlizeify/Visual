@@ -9,7 +9,9 @@
 Stages 1 + 2 of the handoff, as a 'gym' feature tab (owner's choice) over the
 single-owner `coach` schema. See changelog + decisions 2026-12-06. Open:
 throwaway test account `e2e-gym-…@example.test` still exists (SQL delete was
-declined) — remove in Admin → Users or by SQL. Stage 3 (Publix export, notebook
+declined) — delete it in Admin → Users. Signed-in test:responsive not run
+(no service key locally); owner views checked with sample data, so the
+first real owner render is Stone's phone. Stage 3 (Publix export, notebook
 photo upload, PWA icon) not started.
 
 ### Fund + Casino removed (2026-12-05) — done

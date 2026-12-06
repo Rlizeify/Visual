@@ -62,7 +62,7 @@ export default function TodayTab() {
         </Section>
       )}
 
-      <Section title="Meals" aside={b.meals_today.length ? <span className="faint gym-num">{num(mealKcal)} kcal · {num(mealProtein)} g protein</span> : null}>
+      <Section title="Meals" aside={b.meals_today.length ? <span className="faint gym-num">B/L/D {num(mealKcal)} kcal · {num(mealProtein)} g</span> : null}>
         {b.meals_today.length === 0
           ? <Empty>No meals planned for today.</Empty>
           : (
