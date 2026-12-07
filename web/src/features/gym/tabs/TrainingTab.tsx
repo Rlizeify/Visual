@@ -1,6 +1,7 @@
-// Training: rotation board (muscle × position, current highlighted,
-// keepers starred, days since PR), tap an exercise for its score chart
-// and sessions; then recent pain and the workout log.
+// Training: Muscle / Position filters, rotation board (muscle ×
+// position, current highlighted, keepers starred, days since PR), tap an
+// exercise for its score chart and sessions; then recent pain and the
+// workout log (holds show seconds; skill work in teal).
 
 import { useMemo, useState } from 'react'
 import { useGym, type BoardExercise, type LoggedSet, type Session, type TrainingData } from '../lib/api'
@@ -14,6 +15,8 @@ export default function TrainingTab() {
   const { data, error, loading, reload } = useGym<TrainingData>('gym_training')
   const [open, setOpen] = useState<number | null>(null)
   const [logCount, setLogCount] = useState(10)
+  const [muscle, setMuscle] = useState('all')
+  const [position, setPosition] = useState('all')
 
   const sessionsBy = useMemo(() => {
     const m = new Map<number, Session[]>()
@@ -29,18 +32,40 @@ export default function TrainingTab() {
   if (data?.role === 'viewer') return <NoCoachData />
   if (!data?.board) return <Loading />
   const thisYear = data.today ? Number(data.today.slice(0, 4)) : undefined
-  const board = data.board.filter(m => m.exercises.length > 0)
+  const board = data.board
+    .filter(m => muscle === 'all' || m.muscle.toLowerCase() === muscle.toLowerCase())
+    .map(m => position === 'all' ? m : { ...m, exercises: m.exercises.filter(e => (e.position_key ?? 'none') === position) })
+    .filter(m => m.exercises.length > 0)
+  const muscles = data.filters?.muscles ?? [...new Set(data.board.map(m => m.muscle))]
+  const positions = data.filters?.positions ?? ['lengthened', 'neutral', 'shortened', 'none']
   const workouts = data.workouts ?? []
 
   return (
     <div className="stack gym-tab">
       <Updated at={data.updated_at} loading={loading} onReload={reload} />
 
+      <div className="gym-filters">
+        <label>
+          Muscle
+          <select className="select" value={muscle} onChange={e => setMuscle(e.target.value)}>
+            <option value="all">All</option>
+            {muscles.map(m => <option key={m} value={m}>{cap(m)}</option>)}
+          </select>
+        </label>
+        <label>
+          Position
+          <select className="select" value={position} onChange={e => setPosition(e.target.value)}>
+            <option value="all">All</option>
+            {positions.map(p => <option key={p} value={p}>{positionLabel(p)}</option>)}
+          </select>
+        </label>
+      </div>
+
       <Section title="Rotation">
-        {board.length === 0 ? <Empty>No exercises yet.</Empty> : (
+        {board.length === 0 ? <Empty>{muscle === 'all' && position === 'all' ? 'No exercises yet.' : 'No exercises match these filters.'}</Empty> : (
           <div className="gym-board">
             {board.map(m => {
-              const pos = (e: BoardExercise) => e.position || 'other'
+              const pos = (e: BoardExercise) => e.position || (e.position_key === 'none' ? 'fixed' : 'other')
               const positions = [...POSITIONS, ...new Set(m.exercises.map(pos).filter(p => !POSITIONS.includes(p)))]
                 .filter(p => m.exercises.some(e => pos(e) === p))
               return (
@@ -91,7 +116,7 @@ export default function TrainingTab() {
                 <ul className="gym-workout__list">
                   {w.exercises.map(x => (
                     <li key={x.exercise_id}>
-                      <p>
+                      <p className={x.is_skill ? 'gym-skill-text' : undefined}>
                         {x.name}
                         {x.comparable === false && <span className="gym-flag">not comparable</span>}
                         {x.increase_next && <span className="gym-flag is-pos">go up next</span>}
@@ -115,9 +140,14 @@ export default function TrainingTab() {
   )
 }
 
+const positionLabel = (p: string) => (p === 'none' ? 'Fixed' : cap(p))
+
 function setText(s: LoggedSet): string {
   const w = s.lb === null ? 'BW' : num(s.lb, Number(s.lb) % 1 ? 1 : 0)
-  let t = `${s.warmup ? 'w ' : ''}${w}×${s.reps ?? '?'}${s.fail ? 'f' : ''}`
+  // Holds log seconds, not reps.
+  const amt = s.sec != null ? `${num(s.sec)}s` : `${s.reps ?? '?'}`
+  const body = s.sec != null && s.lb === null ? amt : `${w}×${amt}`
+  let t = `${s.warmup ? 'w ' : ''}${body}${s.fail ? 'f' : ''}`
   if (s.partials) t += `+${s.partials}p`
   if (s.pain) t += ` (pain${s.pain_location ? `: ${s.pain_location}` : ''})`
   return t

@@ -15,7 +15,7 @@
 /* ---- Tab bar: bottom on phones, top row from tablet up ------------ */
 .gym-tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-nav);
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
   background: var(--surface-nav);
   border-top: 1px solid var(--border);
   padding-bottom: env(safe-area-inset-bottom);
@@ -276,3 +276,84 @@
   .gym-sheet__panel { border-bottom: 1px solid var(--border); border-radius: var(--radius-lg); }
   .gym-sheet__panel::after { display: none; }
 }
+
+/* ---- Calisthenics (teal --skill: a different kind of work) -------- */
+.gym-skill { border-color: color-mix(in srgb, var(--skill) 55%, transparent); background: color-mix(in srgb, var(--skill) 8%, var(--surface-1)); }
+.gym-skill__line { font-size: var(--text-md); }
+.gym-skill__name { font-weight: 600; color: var(--skill-text); }
+.gym-skill-btn { border-color: var(--skill); background: var(--skill); color: var(--skill-on); }
+.gym-skill-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--skill) 85%, var(--white)); }
+
+/* ---- Skills tree --------------------------------------------------- */
+.gym-tree { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--space-3); align-items: start; }
+.gym-track { display: flex; flex-direction: column; gap: var(--space-2); }
+.gym-track__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
+.gym-track__name { font-size: var(--text-lg); color: var(--skill-text); }
+.gym-track__req ul { list-style: none; display: flex; flex-direction: column; gap: var(--space-1); margin-top: var(--space-1); font-size: var(--text-sm); }
+.gym-track__req li { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--text-secondary); }
+.gym-track__tick {
+  flex-shrink: 0; width: 18px; height: 18px; margin-top: 1px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1.5px solid var(--border-strong); border-radius: var(--radius-sm);
+  font-size: var(--text-xs); font-weight: 700; color: var(--skill-on);
+}
+.gym-track__req li.is-met .gym-track__tick { background: var(--skill); border-color: var(--skill); }
+
+.gym-chain { list-style: none; display: flex; flex-direction: column; margin-top: var(--space-1); }
+.gym-node { position: relative; }
+/* The line joining this step to the next, through the dot centres. */
+.gym-node:not(:last-child)::after {
+  content: ''; position: absolute; left: calc(var(--space-2) + 15px); top: calc(50% + 15px); bottom: calc(-50% + 15px);
+  width: 2px; transform: translateX(-1px); background: var(--border-strong);
+}
+.gym-node.is-mastered:not(:last-child)::after { background: var(--skill); }
+.gym-node__btn {
+  width: 100%; min-height: var(--tap); text-align: left;
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-1) var(--space-2); border-radius: var(--radius);
+}
+.gym-node__btn:hover { background: var(--surface-2); }
+.gym-node__dot {
+  position: relative; z-index: 1; flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: var(--text-xs); font-weight: 700; font-variant-numeric: tabular-nums;
+  border: 2px solid var(--gray-400); background: var(--surface-1); color: var(--text-muted);
+}
+.gym-node__text { display: flex; flex-direction: column; min-width: 0; }
+.gym-node__name { font-size: var(--text-sm); color: var(--text-muted); }
+.gym-node.is-mastered .gym-node__dot { background: var(--skill); border-color: var(--skill); color: var(--skill-on); }
+.gym-node.is-mastered .gym-node__name { color: var(--text-primary); }
+.gym-node.is-current .gym-node__dot {
+  border-color: var(--skill-text); color: var(--skill-text);
+  box-shadow: 0 0 0 3px var(--skill-weak), 0 0 14px color-mix(in srgb, var(--skill-text) 45%, transparent);
+}
+.gym-node.is-current .gym-node__name { color: var(--skill-text); font-weight: 600; }
+
+.gym-facts { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-4); font-size: var(--text-sm); }
+.gym-facts > div { display: contents; }
+.gym-facts dt { color: var(--text-muted); }
+.gym-node-status.is-mastered, .gym-node-status.is-current { color: var(--skill-text); }
+
+/* ---- Body: measurements ------------------------------------------ */
+.gym-measure { list-style: none; display: flex; flex-direction: column; }
+.gym-measure__btn {
+  width: 100%; min-height: var(--tap); text-align: left;
+  display: flex; justify-content: space-between; align-items: center; gap: var(--space-3);
+  padding: var(--space-2) 0; border-bottom: 1px solid var(--border); font-size: var(--text-sm);
+}
+.gym-measure__btn[aria-expanded='true'] { color: var(--accent-text); }
+.gym-measure__val { text-align: right; flex-shrink: 0; max-width: 60%; }
+.gym-measure__chart { padding: var(--space-2) 0 var(--space-3); border-bottom: 1px solid var(--border); }
+.gym-up { color: var(--pos); }
+.gym-down { color: var(--neg); }
+.gym-mform { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: var(--space-2) var(--space-4); }
+.gym-mform__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--text-sm); }
+.gym-mform__row > span { min-width: 0; }
+.gym-mform__inputs { display: flex; gap: var(--space-2); flex-shrink: 0; }
+.gym-mform__inputs .input { width: 5.5em; }
+.gym-bodyfat__value { font-size: var(--text-2xl); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---- Training: filters ------------------------------------------- */
+.gym-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: var(--space-2) var(--space-3); }
+.gym-filters label { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-xs); color: var(--text-muted); }
+.gym-skill-text { color: var(--skill-text); }

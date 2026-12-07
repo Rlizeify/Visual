@@ -156,6 +156,8 @@ export interface Brief {
   day: { kind: string; label: string; weekday: number }
   tomorrow: { kind: string; label: string } | null
   session: Lift[]
+  /** Calisthenics for the evening at home (not at the gym). */
+  skills?: SkillItem[]
   alerts: { area: string; message: string }[]
   training_alert: { systemic_stall: boolean; plateaued_lifts: number; plateaued_exercises: string[] | null } | null
   recent_pain_21d: { exercise: string; performed_on: string; pain_location: string | null }[]
@@ -164,6 +166,60 @@ export interface Brief {
   targets: Targets | null
   meals_today: { slot: string; meal: string | null; kcal: number | null; protein_g: number | null }[]
   use_up_today: { name: string; how: string | null; on_hand: number; base_unit: string } | null
+}
+
+/** brief.skills[]: one calisthenics item for that day. */
+export interface SkillItem {
+  kind: 'skill'
+  track: string
+  node_id: number
+  exercise: string
+  /** e.g. "3×15", "3×30 s", "3×5/side". */
+  goal: string | null
+  step: number
+  steps: number
+  status: string | null
+  call: string | null
+  last_date: string | null
+  last_sets: string | null
+  cues: string | null
+}
+
+export type SkillArea = 'pull' | 'push' | 'balance' | 'legs' | 'core'
+export type NodeStatus = 'mastered' | 'current' | 'locked'
+
+export interface SkillNode {
+  id: number
+  step: number
+  exercise: string
+  goal: string | null
+  status: NodeStatus
+  mastered_on: string | null
+  mastered_by: 'logged' | 'marked' | 'implied' | null
+  last_date: string | null
+  last_sets: string | null
+  best_sets: string | null
+  cues: string | null
+}
+
+export interface SkillTrack {
+  id: number
+  name: string
+  area: SkillArea
+  description: string | null
+  cues: string | null
+  days: string[] | null
+  requires: { node_id: number; track: string; exercise: string; goal: string | null; mastered: boolean }[] | null
+  nodes: SkillNode[]
+}
+
+/** gym_skills(), and what gym_skill_mark returns. */
+export interface SkillsData extends Base { tracks?: SkillTrack[] }
+
+/** "I can already do this" (true, also marks earlier steps) or Undo
+ *  (false, also clears later marked steps). Returns the full payload. */
+export function markSkill(node: number, mastered: boolean): Promise<SkillsData> {
+  return rpc<SkillsData>('gym_skill_mark', { p_node: node, p_mastered: mastered })
 }
 
 export interface Override { status: 'skip' | 'lift'; note: string | null; swap_with?: string | null }
@@ -185,9 +241,42 @@ export interface TodayData extends Base {
   schedule?: ScheduleDay[]
 }
 
+export interface MeasureSite { site: string; sided: boolean; flexed?: boolean }
+
+export interface LatestMeasure {
+  site: string
+  side: 'L' | 'R' | null
+  flexed: boolean
+  inches: number
+  measured_on: string
+  first_inches: number | null
+  first_on: string | null
+  change_since_first: number | null
+  prev_inches: number | null
+  prev_on: string | null
+  change_since_prev: number | null
+}
+
+export interface Measurements {
+  sites: MeasureSite[]
+  latest: LatestMeasure[]
+  history: { d: string; site: string; side: 'L' | 'R' | null; flexed: boolean; inches: number }[]
+  body_fat: { body_fat_pct: number; navel_in: number; neck_in: number; height_in: number; measured_on: string } | null
+}
+
+export interface MeasureEntry { site: string; side: 'L' | 'R' | null; flexed: boolean; inches: number | null }
+
+/** inches null deletes that entry. Returns the new measurements object. */
+export function logMeasurements(date: string, entries: MeasureEntry[]): Promise<Measurements> {
+  return rpc<Measurements>('gym_log_measurements', { p_date: date, p_entries: entries })
+}
+
 export interface BodyData extends Base {
   trend?: { d: string; w: number | null; avg7: number | null }[]
+  /** Now just this week's row; use this_week. */
   weekly?: WeekReview[]
+  this_week?: WeekReview | null
+  measurements?: Measurements
   targets?: Targets | null
   band?: { low_pct: number; high_pct: number }
 }
@@ -196,6 +285,8 @@ export interface BoardExercise {
   id: number
   name: string
   position: string | null
+  /** lengthened | neutral | shortened | none (filter key). */
+  position_key?: string | null
   rotation_order: number
   is_current: boolean
   current_since: string | null
@@ -209,7 +300,7 @@ export interface BoardExercise {
 
 export interface Session { exercise_id: number; d: string; e1rm: number | null; score: number | null; best_set: string | null; sets: number; volume_lb: number | null }
 
-export interface LoggedSet { n: number; lb: number | null; reps: number | null; fail: boolean | null; partials: number | null; warmup: boolean | null; pain: boolean | null; pain_location: string | null }
+export interface LoggedSet { n: number; lb: number | null; reps: number | null; sec?: number | null; fail: boolean | null; partials: number | null; warmup: boolean | null; pain: boolean | null; pain_location: string | null }
 
 export interface Workout {
   id: number
@@ -217,10 +308,11 @@ export interface Workout {
   label: string | null
   gym: string | null
   notes: string | null
-  exercises: { exercise_id: number; name: string; setting: string | null; notes: string | null; comparable: boolean | null; alt_machine: boolean | null; increase_next: boolean | null; sets: LoggedSet[] }[]
+  exercises: { exercise_id: number; name: string; setting: string | null; notes: string | null; comparable: boolean | null; is_skill?: boolean | null; alt_machine: boolean | null; increase_next: boolean | null; sets: LoggedSet[] }[]
 }
 
 export interface TrainingData extends Base {
+  filters?: { muscles: string[]; positions: string[] }
   board?: { muscle: string; region: string | null; rotates: boolean; exercises: BoardExercise[] }[]
   sessions?: Session[]
   pain?: { d: string; exercise: string; location: string | null; note: string | null }[]

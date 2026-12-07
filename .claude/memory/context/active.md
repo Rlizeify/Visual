@@ -1,8 +1,15 @@
 # Active Context
 
-**Last updated**: 2026-12-06 (signal colors + gym check-offs)
+**Last updated**: 2026-12-07 (gym skills / measurements / filters)
 
 ## Current State
+
+### /gym skills + measurements + filters (2026-12-07) — uncommitted
+
+See changelog. Front end only (DB side was already live). Checked with
+mocked RPC payloads shaped from the owner's spec; first real render is
+Stone's phone. Field names to confirm live: this_week, measurements.*,
+filters.*, position_key, sec, is_skill, brief.skills.
 
 ### Signal colors + gym check-offs (2026-12-06) — pushed
 

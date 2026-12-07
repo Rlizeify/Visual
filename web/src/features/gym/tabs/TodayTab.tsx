@@ -1,14 +1,16 @@
-// Today: modeled on the 4:08 AM email. Day + headline, quick inputs
-// (weight, skip/lift), lifts with aim and last time (check off when done), meals,
-// use-up item, recent pain, next 7 days. Tap a day in the strip to
+// Today: today's workout and what's coming. Day + headline, skip/lift,
+// lifts with aim and last time (check off when done), tonight's
+// calisthenics at home, recent pain, next 7 days. Meals and use-up live
+// on Food / Pantry; the weigh-in is at the top of Body. Tap a day in the strip to
 // preview it (gym_day) and swap its session onto today (gym_swap_day).
 // Each lift row can swap its exercise for that date (LiftSwap).
 
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { rpc, useGym, withSession, type Brief, type DayData, type Lift, type Override, type ScheduleDay, type TodayData } from '../lib/api'
-import { cap, longDay, num, shortDay, slotLabel, wallTime } from '../lib/format'
+import { cap, longDay, num, shortDay } from '../lib/format'
 import { Empty, Failed, Loading, NoCoachData, Section, Updated } from '../components/TabStatus'
 import { LiftSwap } from '../components/LiftSwap'
+import { SkillItems } from '../components/SkillItems'
 import { isSwappableDate } from '../lib/swap'
 import { useDoneLifts } from '../lib/done'
 
@@ -29,8 +31,6 @@ export default function TodayTab() {
   const headline = lifting
     ? `${b.session.length} lift${b.session.length === 1 ? '' : 's'}${goUp ? ` · ${goUp} go up` : ''}`
     : `${cap(b.day.kind)} day`
-  const mealKcal = b.meals_today.reduce((s, m) => s + (Number(m.kcal) || 0), 0)
-  const mealProtein = b.meals_today.reduce((s, m) => s + (Number(m.protein_g) || 0), 0)
 
   return (
     <div className="stack gym-tab">
@@ -46,8 +46,6 @@ export default function TodayTab() {
         <DayActions data={data} lifting={lifting} onDone={reload} />
       </header>
 
-      <WeightCard data={data} onDone={reload} />
-
       {lifting && (
         <Section title="Lifts">
           {b.session.length === 0
@@ -60,30 +58,7 @@ export default function TodayTab() {
         </Section>
       )}
 
-      <Section title="Meals" aside={b.meals_today.length ? <span className="faint gym-num">B/L/D {num(mealKcal)} kcal · {num(mealProtein)} g</span> : null}>
-        {b.meals_today.length === 0
-          ? <Empty>No meals planned for today.</Empty>
-          : (
-            <ul className="gym-list">
-              {b.meals_today.map((m, i) => (
-                <li key={i} className="gym-list__row">
-                  <span><span className="faint">{slotLabel(m.slot)}</span> {m.meal ?? ''}</span>
-                  <span className="gym-num">{num(m.kcal)} kcal · {num(m.protein_g)} g</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        {b.targets && <p className="faint gym-small">Target {num(b.targets.kcal)} kcal · {num(b.targets.protein_g)} g protein. Shakes and milk are on the Food tab.</p>}
-      </Section>
-
-      {b.use_up_today && (
-        <Section title="Use up today">
-          <div className="gym-card">
-            <p><strong>{b.use_up_today.name}</strong> <span className="faint">· {num(b.use_up_today.on_hand)} {b.use_up_today.base_unit} on hand</span></p>
-            {b.use_up_today.how && <p className="muted gym-small">{b.use_up_today.how}</p>}
-          </div>
-        </Section>
-      )}
+      <SkillItems items={b.skills} />
 
       {b.recent_pain_21d.length > 0 && (
         <Section title="Pain, last 21 days">
@@ -188,6 +163,7 @@ function DayPreview({ date, today, todayLabel, repFloor, onClose, onChanged }: {
                   swap={isSwappableDate(b.date, today) ? { date: b.date, onSession: s => mutate(d => withSession(d, b.date, s)) } : undefined} />
               ))}</ol>)}
             {!lifting && <Empty>{cap(b.day.kind)} day. Nothing to lift.</Empty>}
+            <SkillItems items={b.skills} />
           </>
         )}
     </div>
@@ -256,6 +232,9 @@ function LiftRow({ l, repFloor, swap, done }: {
         </div>
       )}
       {l.cues && <p className="muted gym-small">{l.cues}</p>}
+      {!swap && l.swapped && (
+        <p className="gym-small gym-swapped"><span className="faint">Swapped from</span> {l.default_exercise ?? 'the planned lift'}</p>
+      )}
       {swap && <LiftSwap date={swap.date} lift={l} onSession={swap.onSession} />}
     </li>
   )
@@ -288,56 +267,5 @@ function DayActions({ data, lifting, onDone }: { data: TodayData; lifting: boole
       )}
       {err && <span className="gym-err">{err}</span>}
     </div>
-  )
-}
-
-function WeightCard({ data, onDone }: { data: TodayData; onDone: () => void }) {
-  const w = data.brief?.weight
-  const logged = data.weighed_today
-  const [editing, setEditing] = useState(!logged)
-  const [val, setVal] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
-
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    const n = Number(val)
-    if (!Number.isFinite(n) || n < 80 || n > 400) { setErr('Enter a weight between 80 and 400 lb.'); return }
-    setBusy(true); setErr(null)
-    try {
-      await rpc('gym_log_weight', { p_weight_lb: n })
-      setVal(''); setEditing(false); onDone()
-    } catch (e2) { setErr(e2 instanceof Error ? e2.message : 'Failed') }
-    finally { setBusy(false) }
-  }
-
-  return (
-    <Section title="Weight">
-      <div className="gym-stats">
-        <div className="gym-stat">
-          <span className="gym-stat__value">{num(w?.weight_lb, 1)}</span>
-          <span className="gym-stat__label">lb{w?.metric_date && w.metric_date !== data.today ? ` · ${shortDay(w.metric_date)}` : ''}</span>
-        </div>
-        <div className="gym-stat">
-          <span className="gym-stat__value">{num(w?.avg7_lb, 1)}</span>
-          <span className="gym-stat__label">7-day avg · {w?.weigh_ins_7d ?? 0} weigh-in{w?.weigh_ins_7d === 1 ? '' : 's'}</span>
-        </div>
-      </div>
-      {logged && !editing ? (
-        <p className="gym-small">
-          <span className="faint">Logged today:</span> {num(logged.weight_lb, 1)} lb{logged.weighed_at ? ` at ${wallTime(logged.weighed_at)}` : ''}{' '}
-          <button type="button" className="link-btn" onClick={() => setEditing(true)}>Change</button>
-        </p>
-      ) : (
-        <form className="gym-inline-form" onSubmit={submit}>
-          <label className="sr-only" htmlFor="gym-weight">Today&apos;s weight in pounds</label>
-          <input id="gym-weight" className="input" inputMode="decimal" placeholder="Today's weight (lb)"
-            value={val} onChange={e => setVal(e.target.value)} autoComplete="off" />
-          <button type="submit" className="btn btn--primary" disabled={busy || !val}>Log</button>
-          {logged && <button type="button" className="btn btn--ghost" onClick={() => setEditing(false)}>Cancel</button>}
-        </form>
-      )}
-      {err && <p className="gym-err">{err}</p>}
-    </Section>
   )
 }

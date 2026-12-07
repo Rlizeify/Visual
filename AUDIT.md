@@ -811,6 +811,8 @@ Zero code references, remove from every environment:
 | `--accent-text` teal #00dcc8 | 11.64 | 11.17 | 10.51 | 9.61 | pass |
 | `--accent-text` purple #b877f9 | 6.79 | 6.52 | 6.13 | 5.61 | pass |
 | `--accent-text` green #00ff5e | 14.91 | 14.31 | 13.46 | 12.31 | pass |
+| `--skill-text` #5eead4 (/gym calisthenics) | 13.69 | 13.14 | 12.35 | 11.30 | pass |
+| `--skill` #0f766e (fills/lines only, 3:1 UI) | 3.70 | 3.55 | 3.34 | 3.05 | pass (non-text) |
 
 | Fill | `--accent-fill` / `--accent-on-fill` | Ratio |
 |---|---|---|

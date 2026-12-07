@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-07 — /gym: Skills tab, calisthenics, measurements, filters
+
+- Today: Meals, Use-up and the weigh-in box removed (Food / Pantry; the
+  weigh-in is now the top of Body, logged-today read from the trend).
+  "Calisthenics · tonight at home" (brief.skills[]) under the lifts, also
+  in the day preview (`components/SkillItems.tsx`); lifts outside the swap
+  window still say "Swapped from X".
+- New Skills tab (6 tabs): gym_skills tree by area, vertical node chains,
+  "Unlocks after" checklist, node sheet with gym_skill_mark (mark / Undo,
+  re-render from the returned payload). Reuses the swipe sheet.
+- Body: this_week card only; Measurements (latest with change since first
+  / last in --pos/--neg, per-site chart, Navy body-fat card, add form that
+  prefills that date's values and sends only changed fields; cleared =
+  inches null). gym_log_measurements result patched in place.
+- Training: Muscle / Position filters (none = "Fixed"); holds show `30s`;
+  is_skill exercises in teal.
+- Tokens: `--skill` #0f766e (fills/lines), `--skill-text` #5eead4 (text;
+  #0f766e is 3.5:1 on dark, under AA for text), `--skill-on`, `--skill-weak`.
+- Verified: tsc, vite build, 76 vitest, Playwright at 320/390/1280 against
+  mocked RPCs (no console errors, no horizontal overflow, mark/undo,
+  measurement payload, filters). Not run against the live DB.
+
 ## 2026-12-06 — Signal colors, gym check-offs, Alerts removed
 
 - `--pos` / `--neg` per accent (red green/amber, teal gold/coral, purple

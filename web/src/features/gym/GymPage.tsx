@@ -1,4 +1,4 @@
-// /gym — coach dashboard. Five tabs (bottom bar on phones, top row on
+// /gym — coach dashboard. Six tabs (bottom bar on phones, top row on
 // wider screens), each reading one owner-gated gym_* function. Tabs stay
 // mounted once opened so switching between sets doesn't refetch.
 
@@ -6,6 +6,7 @@ import { useEffect, useState, type ComponentType } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Icon, type IconName } from '../../app/icons'
 import TodayTab from './tabs/TodayTab'
+import SkillsTab from './tabs/SkillsTab'
 import BodyTab from './tabs/BodyTab'
 import TrainingTab from './tabs/TrainingTab'
 import FoodTab from './tabs/FoodTab'
@@ -14,6 +15,7 @@ import './gym.css'
 
 const TABS = [
   { key: 'today', label: 'Today', icon: 'sun', Comp: TodayTab },
+  { key: 'skills', label: 'Skills', icon: 'tree', Comp: SkillsTab },
   { key: 'body', label: 'Body', icon: 'scale', Comp: BodyTab },
   { key: 'training', label: 'Training', icon: 'dumbbell', Comp: TrainingTab },
   { key: 'food', label: 'Food', icon: 'bowl', Comp: FoodTab },

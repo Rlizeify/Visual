@@ -118,6 +118,14 @@
   --success: var(--pos);
   --success-bg: color-mix(in srgb, var(--pos) 10%, transparent);
 
+  /* Calisthenics / skill work on /gym: a fixed teal, apart from the
+   * accent. --skill (#0f766e) is for fills, borders and lines (3:1+ on
+   * every surface; white on it 5.5:1); --skill-text for text on dark. */
+  --skill: #0f766e;
+  --skill-text: #5eead4;
+  --skill-on: var(--white);
+  --skill-weak: color-mix(in srgb, #0f766e 18%, transparent);
+
   /* Spotify brand button (third-party mark; the one fixed color). */
   --spotify: #1db954;
   --spotify-on: var(--black);
