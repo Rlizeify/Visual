@@ -4,7 +4,7 @@
 
 ## Current State
 
-### /gym skills + measurements + filters (2026-12-07) — pushed to claude/gym-app-ui-updates-rfxajb (not main)
+### /gym skills + measurements + filters (2026-12-07) — live on main (deployed 2026-12-07)
 
 See changelog. Front end only (DB side was already live). Checked with
 mocked RPC payloads shaped from the owner's spec; first real render is
