@@ -94,7 +94,8 @@ export default function TodayTab() {
         {sel && data.today && (
           <DayPreview key={sel} date={sel} today={data.today} todayLabel={b.day.label} repFloor={data.rep_floor}
             onClose={() => setSel(null)}
-            onChanged={sched => { if (sched) setSwapSched(sched); setSel(null); reload() }} />
+            onChanged={sched => { if (sched) setSwapSched(sched); setSel(null); reload() }}
+            onRefresh={() => { setSwapSched(null); reload() }} />
         )}
       </Section>
     </div>
@@ -107,11 +108,13 @@ function stripMark(s: ScheduleDay): string {
 }
 
 /** Read-only preview of another day, laid out like Today. */
-function DayPreview({ date, today, todayLabel, repFloor, onClose, onChanged }: {
+function DayPreview({ date, today, todayLabel, repFloor, onClose, onChanged, onRefresh }: {
   date: string; today: string; todayLabel: string; repFloor?: number
   onClose: () => void; onChanged: (sched: ScheduleDay[] | null) => void
+  /** Rest / undo on this date: Today re-fetches, the preview stays open. */
+  onRefresh: () => void
 }) {
-  const { data, error, loading, mutate } = useGym<DayData>('gym_day', { p_date: date })
+  const { data, error, loading, mutate, reload } = useGym<DayData>('gym_day', { p_date: date })
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const ref = useRef<HTMLDivElement>(null)
@@ -123,13 +126,6 @@ function DayPreview({ date, today, todayLabel, repFloor, onClose, onChanged }: {
       const sched = await rpc<ScheduleDay[]>('gym_swap_day', { p_session: b.day.label, p_date: today })
       onChanged(Array.isArray(sched) ? sched : null)
     } catch (e) { setMsg(e instanceof Error ? e.message : 'Failed') }
-    finally { setBusy(false) }
-  }
-
-  async function undo() {
-    setBusy(true); setMsg(null)
-    try { await rpc('gym_set_day', { p_action: 'clear', p_date: date }); onChanged(null) }
-    catch (e) { setMsg(e instanceof Error ? e.message : 'Failed') }
     finally { setBusy(false) }
   }
 
@@ -148,12 +144,11 @@ function DayPreview({ date, today, todayLabel, repFloor, onClose, onChanged }: {
             <h2 className="gym-preview__title">{b.day.label}</h2>
             {ov && <div className="gym-flags"><span className="gym-flag">{previewMark(ov)}</span></div>}
             <div className="gym-actions">
-              {lifting && b.day.label !== todayLabel && ov?.swap_with !== today && (
+              {lifting && ov?.status !== 'skip' && b.day.label !== todayLabel && ov?.swap_with !== today && (
                 <button type="button" className="btn btn--primary btn--sm" disabled={busy} onClick={() => swap(b)}>Do this today</button>
               )}
-              {ov?.note === 'swapped' && (
-                <button type="button" className="btn btn--sm" disabled={busy} onClick={undo}>Undo swap</button>
-              )}
+              <DayButtons date={date} override={ov ?? null} lifting={lifting} restLabel="Rest this day"
+                onDone={() => { void reload(); onRefresh() }} />
             </div>
             {msg && <p className="gym-err">{msg}</p>}
             {lifting && (b.session.length === 0
@@ -172,7 +167,7 @@ function DayPreview({ date, today, todayLabel, repFloor, onClose, onChanged }: {
 
 function previewMark(o: Override): string {
   if (o.note === 'swapped') return 'Swapped'
-  return o.status === 'skip' ? 'Skipped' : 'Extra lift day'
+  return o.status === 'skip' ? 'Rest day' : 'Extra lift day'
 }
 
 function LiftRow({ l, repFloor, swap, done }: {
@@ -241,31 +236,54 @@ function LiftRow({ l, repFloor, swap, done }: {
 }
 
 function DayActions({ data, lifting, onDone }: { data: TodayData; lifting: boolean; onDone: () => void }) {
+  const ov = data.override ?? null
+  if (!data.today) return null
+  return (
+    <div className="gym-actions">
+      {ov && <span className="gym-flag">{previewMark(ov)}</span>}
+      <DayButtons date={data.today} override={ov} lifting={lifting} restLabel="Rest today" allowLift onDone={onDone} />
+    </div>
+  )
+}
+
+/** Rest / undo for one date (Today and previews). A lift day always gets
+ *  Rest, swapped or carried forward included (gym_set_day 'skip' pushes
+ *  every later session back one lift day). A rested day gets Undo rest
+ *  ('clear' restores the original schedule, swaps included). A swapped or
+ *  extra lift day keeps its own Undo next to Rest. */
+function DayButtons({ date, override: ov, lifting, restLabel, allowLift, onDone }: {
+  date: string; override: Override | null; lifting: boolean; restLabel: string
+  /** Today only: "Lift today" on a plain rest day. */
+  allowLift?: boolean
+  onDone: () => void
+}) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const ov = data.override
 
   async function act(action: 'skip' | 'lift' | 'clear') {
-    if (action === 'skip' && !window.confirm('Skip today? Every later lift day moves back one.')) return
+    if (action === 'skip' && !window.confirm(`Rest ${longDay(date)}? Every later lift day moves back one.`)) return
     setBusy(true); setErr(null)
-    try { await rpc('gym_set_day', { p_action: action }); onDone() }
+    try { await rpc('gym_set_day', { p_action: action, p_date: date }); onDone() }
     catch (e) { setErr(e instanceof Error ? e.message : 'Failed') }
     finally { setBusy(false) }
   }
 
+  const rested = ov?.status === 'skip'
   return (
-    <div className="gym-actions">
-      {ov ? (
-        <>
-          <span className="gym-flag">{previewMark(ov)}</span>
-          <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('clear')}>{ov.note === 'swapped' ? 'Undo swap' : 'Undo'}</button>
-        </>
+    <>
+      {rested ? (
+        <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('clear')}>{ov?.note === 'swapped' ? 'Undo swap' : 'Undo rest'}</button>
       ) : lifting ? (
-        <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('skip')}>Skip today</button>
-      ) : (
+        <>
+          <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('skip')}>{restLabel}</button>
+          {ov && <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('clear')}>{ov.note === 'swapped' ? 'Undo swap' : 'Undo'}</button>}
+        </>
+      ) : ov ? (
+        <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('clear')}>Undo</button>
+      ) : allowLift ? (
         <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('lift')}>Lift today</button>
-      )}
+      ) : null}
       {err && <span className="gym-err">{err}</span>}
-    </div>
+    </>
   )
 }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-08 — /gym: Rest on swapped / carried-forward days
+
+- Shared `DayButtons` (Today hero + day preview): a lift day always shows
+  Rest (gym_set_day skip, p_date), swapped or extra lift days included,
+  with Undo swap / Undo beside it; a rested day shows Undo rest (clear).
+  Today now passes p_date too. Preview stays open and re-fetches gym_day;
+  Today re-fetches gym_today. Flag "Skipped" → "Rest day".
+- Verified with mocked RPCs (Playwright 390px): states and calls as spec.
+
 ## 2026-12-07 — /gym: Skills tab, calisthenics, measurements, filters
 
 - Today: Meals, Use-up and the weigh-in box removed (Food / Pantry; the
