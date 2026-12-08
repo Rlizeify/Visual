@@ -122,7 +122,7 @@
 }
 .gym-strip__day:hover { background: var(--surface-2); }
 .gym-strip__day.is-sel { background: var(--surface-2); border-color: var(--accent); }
-.gym-strip__day.is-swapped .gym-strip__mark { color: var(--accent-text); }
+.gym-strip__day.is-moved .gym-strip__mark { color: var(--accent-text); }
 .gym-preview { margin-top: var(--space-3); }
 .gym-preview__title { font-size: var(--text-2xl); }
 .gym-strip__dow { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }

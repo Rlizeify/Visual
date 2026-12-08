@@ -1,8 +1,9 @@
 // Today: today's workout and what's coming. Day + headline, skip/lift,
 // lifts with aim and last time (check off when done), tonight's
-// calisthenics at home, recent pain, next 7 days. Meals and use-up live
+// calisthenics at home, recent pain, next 14 days. Meals and use-up live
 // on Food / Pantry; the weigh-in is at the top of Body. Tap a day in the strip to
-// preview it (gym_day) and swap its session onto today (gym_swap_day).
+// preview it (gym_day), move its session onto today (gym_swap_day) or
+// rest it. The schedule is a queue: a move or rest shifts what follows.
 // Each lift row can swap its exercise for that date (LiftSwap).
 
 import { useEffect, useRef, useState } from 'react'
@@ -18,7 +19,7 @@ export default function TodayTab() {
   const { data, error, loading, reload, mutate } = useGym<TodayData>('gym_today')
   const [sel, setSel] = useState<string | null>(null)
   const done = useDoneLifts(data?.brief?.date ?? '', data?.today)
-  // Schedule returned by a swap, shown until Today reloads.
+  // Schedule returned by a move, shown until Today reloads.
   const [swapSched, setSwapSched] = useState<ScheduleDay[] | null>(null)
   useEffect(() => { setSwapSched(null) }, [data])
   if (error && !data) return <Failed message={error} onRetry={reload} />
@@ -73,26 +74,26 @@ export default function TodayTab() {
         </Section>
       )}
 
-      <Section title="Next 7 days">
+      <Section title="Next 14 days">
         <div className="gym-strip-wrap">
           <ol className="gym-strip">
             {(swapSched ?? data.schedule ?? []).map(s => (
               <li key={s.on_date}>
                 <button type="button"
-                  className={`gym-strip__day${s.on_date === data.today ? ' is-today' : ''}${s.override ? ` is-${s.override}` : ''}${s.note === 'swapped' ? ' is-swapped' : ''}${sel === s.on_date ? ' is-sel' : ''}`}
+                  className={`gym-strip__day${s.on_date === data.today ? ' is-today' : ''}${s.override ? ` is-${s.override}` : ''}${s.note === 'moved' ? ' is-moved' : ''}${sel === s.on_date ? ' is-sel' : ''}`}
                   aria-pressed={sel === s.on_date}
-                  aria-label={`${s.dow} ${s.label}${s.note === 'swapped' ? ', swapped' : s.override === 'skip' ? ', skipped' : ''}: preview`}
+                  aria-label={`${s.dow} ${shortDay(s.on_date)}, ${s.label}${dayTag(s.override, s.note) ? `, ${dayTag(s.override, s.note)}` : ''}: preview`}
                   onClick={() => setSel(sel === s.on_date || s.on_date === data.today ? null : s.on_date)}>
-                  <span className="gym-strip__dow">{s.dow}</span>
+                  <span className="gym-strip__dow">{s.dow} <span className="gym-num">{Number(s.on_date.slice(8, 10))}</span></span>
                   <span className="gym-strip__label">{s.label}</span>
-                  {s.override && <span className="gym-strip__mark">{stripMark(s)}</span>}
+                  {dayTag(s.override, s.note) && <span className="gym-strip__mark">{dayTag(s.override, s.note)}</span>}
                 </button>
               </li>
             ))}
           </ol>
         </div>
         {sel && data.today && (
-          <DayPreview key={sel} date={sel} today={data.today} todayLabel={b.day.label} repFloor={data.rep_floor}
+          <DayPreview key={sel} date={sel} today={data.today} repFloor={data.rep_floor}
             onClose={() => setSel(null)}
             onChanged={sched => { if (sched) setSwapSched(sched); setSel(null); reload() }}
             onRefresh={() => { setSwapSched(null); reload() }} />
@@ -102,14 +103,18 @@ export default function TodayTab() {
   )
 }
 
-function stripMark(s: ScheduleDay): string {
-  if (s.note === 'swapped') return 'swapped'
-  return s.override === 'skip' ? 'skipped' : 'extra lift'
+/** Tag for a day's override: the schedule is a queue, so a lift moved
+ *  onto a date says "Moved here"; a lift on a normal off day is an extra
+ *  lift day; a skip is a rest. */
+function dayTag(status: string | null | undefined, note: string | null | undefined): string | null {
+  if (status === 'skip') return 'Rest'
+  if (status === 'lift') return note === 'moved' ? 'Moved here' : 'Extra lift day'
+  return null
 }
 
 /** Read-only preview of another day, laid out like Today. */
-function DayPreview({ date, today, todayLabel, repFloor, onClose, onChanged, onRefresh }: {
-  date: string; today: string; todayLabel: string; repFloor?: number
+function DayPreview({ date, today, repFloor, onClose, onChanged, onRefresh }: {
+  date: string; today: string; repFloor?: number
   onClose: () => void; onChanged: (sched: ScheduleDay[] | null) => void
   /** Rest / undo on this date: Today re-fetches, the preview stays open. */
   onRefresh: () => void
@@ -142,9 +147,9 @@ function DayPreview({ date, today, todayLabel, repFloor, onClose, onChanged, onR
         : !b ? (loading ? <Loading /> : null) : (
           <>
             <h2 className="gym-preview__title">{b.day.label}</h2>
-            {ov && <div className="gym-flags"><span className="gym-flag">{previewMark(ov)}</span></div>}
+            {dayTag(ov?.status, ov?.note) && <div className="gym-flags"><span className="gym-flag">{dayTag(ov?.status, ov?.note)}</span></div>}
             <div className="gym-actions">
-              {lifting && ov?.status !== 'skip' && b.day.label !== todayLabel && ov?.swap_with !== today && (
+              {lifting && ov?.status !== 'skip' && (
                 <button type="button" className="btn btn--primary btn--sm" disabled={busy} onClick={() => swap(b)}>Do this today</button>
               )}
               <DayButtons date={date} override={ov ?? null} lifting={lifting} restLabel="Rest this day"
@@ -163,11 +168,6 @@ function DayPreview({ date, today, todayLabel, repFloor, onClose, onChanged, onR
         )}
     </div>
   )
-}
-
-function previewMark(o: Override): string {
-  if (o.note === 'swapped') return 'Swapped'
-  return o.status === 'skip' ? 'Rest day' : 'Extra lift day'
 }
 
 function LiftRow({ l, repFloor, swap, done }: {
@@ -240,17 +240,16 @@ function DayActions({ data, lifting, onDone }: { data: TodayData; lifting: boole
   if (!data.today) return null
   return (
     <div className="gym-actions">
-      {ov && <span className="gym-flag">{previewMark(ov)}</span>}
+      {dayTag(ov?.status, ov?.note) && <span className="gym-flag">{dayTag(ov?.status, ov?.note)}</span>}
       <DayButtons date={data.today} override={ov} lifting={lifting} restLabel="Rest today" allowLift onDone={onDone} />
     </div>
   )
 }
 
-/** Rest / undo for one date (Today and previews). A lift day always gets
- *  Rest, swapped or carried forward included (gym_set_day 'skip' pushes
- *  every later session back one lift day). A rested day gets Undo rest
- *  ('clear' restores the original schedule, swaps included). A swapped or
- *  extra lift day keeps its own Undo next to Rest. */
+/** Rest / undo for one date (Today and previews). Every lift day gets
+ *  Rest (gym_set_day 'skip' pushes the queue back one lift day), moved
+ *  ones included. A rested day gets Undo rest, a moved day Undo move, an
+ *  extra lift day Undo; all 'clear'. */
 function DayButtons({ date, override: ov, lifting, restLabel, allowLift, onDone }: {
   date: string; override: Override | null; lifting: boolean; restLabel: string
   /** Today only: "Lift today" on a plain rest day. */
@@ -272,11 +271,11 @@ function DayButtons({ date, override: ov, lifting, restLabel, allowLift, onDone 
   return (
     <>
       {rested ? (
-        <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('clear')}>{ov?.note === 'swapped' ? 'Undo swap' : 'Undo rest'}</button>
+        <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('clear')}>Undo rest</button>
       ) : lifting ? (
         <>
           <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('skip')}>{restLabel}</button>
-          {ov && <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('clear')}>{ov.note === 'swapped' ? 'Undo swap' : 'Undo'}</button>}
+          {ov && <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('clear')}>{ov.note === 'moved' ? 'Undo move' : 'Undo'}</button>}
         </>
       ) : ov ? (
         <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('clear')}>Undo</button>

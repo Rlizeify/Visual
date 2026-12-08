@@ -222,7 +222,9 @@ export function markSkill(node: number, mastered: boolean): Promise<SkillsData> 
   return rpc<SkillsData>('gym_skill_mark', { p_node: node, p_mastered: mastered })
 }
 
-export interface Override { status: 'skip' | 'lift'; note: string | null; swap_with?: string | null }
+/** status 'lift' + note 'moved' = a session moved here; 'lift' alone =
+ *  extra lift day; 'skip' = rest. */
+export interface Override { status: 'skip' | 'lift'; note: string | null }
 
 /** gym_day(p_date): one day's brief, read-only (coach_015). */
 export interface DayData extends Base {
@@ -231,6 +233,7 @@ export interface DayData extends Base {
   override?: Override | null
 }
 
+/** gym_today().schedule / gym_swap_day: the next 14 days. */
 export interface ScheduleDay { on_date: string; dow: string; label: string; kind: string; override: string | null; note: string | null }
 
 export interface TodayData extends Base {

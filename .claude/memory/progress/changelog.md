@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-08 — /gym: schedule is a queue, 14-day strip
+
+- "Next 14 days" (two rows of 7, day-of-month on each). Tags from
+  override/note: lift+moved "Moved here", lift "Extra lift day", skip
+  "Rest" (`dayTag`); old swapped / swap_with handling removed.
+- Every previewed lift day: "Do this today" (gym_swap_day → 14-day
+  schedule, re-rendered) + "Rest this day"; Undo move / Undo rest / Undo
+  (extra lift) = clear. Today keeps "Rest today".
+- Verified with mocked RPCs (Playwright 390px).
+
 ## 2026-12-08 — /gym: Rest on swapped / carried-forward days
 
 - Shared `DayButtons` (Today hero + day preview): a lift day always shows
