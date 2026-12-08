@@ -1,7 +1,7 @@
 // Today: today's workout and what's coming. Day + headline, skip/lift,
 // lifts with aim and last time (check off when done), tonight's
-// calisthenics at home, recent pain, next 14 days. Meals and use-up live
-// on Food / Pantry; the weigh-in is at the top of Body. Tap a day in the strip to
+// calisthenics at home, recent pain, next 14 days. Food isn't tracked
+// here; the weigh-in is at the top of Body. Tap a day in the strip to
 // preview it (gym_day), move its session onto today (gym_swap_day) or
 // rest it. The schedule is a queue: a move or rest shifts what follows.
 // Each lift row can swap its exercise for that date (LiftSwap).

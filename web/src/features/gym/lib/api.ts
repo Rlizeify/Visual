@@ -164,8 +164,6 @@ export interface Brief {
   last_workout_on: string | null
   weight: { metric_date: string; weight_lb: number | null; avg7_lb: number | null; weigh_ins_7d: number } | null
   targets: Targets | null
-  meals_today: { slot: string; meal: string | null; kcal: number | null; protein_g: number | null }[]
-  use_up_today: { name: string; how: string | null; on_hand: number; base_unit: string } | null
 }
 
 /** brief.skills[]: one calisthenics item for that day. */
@@ -320,26 +318,4 @@ export interface TrainingData extends Base {
   sessions?: Session[]
   pain?: { d: string; exercise: string; location: string | null; note: string | null }[]
   workouts?: Workout[]
-}
-
-export interface PlannedMeal { slot: string; name: string; kcal: number | null; protein_g: number | null; plan_ids: number[]; eaten: boolean }
-
-export interface FoodData extends Base {
-  from?: string
-  to?: string
-  targets?: Targets | null
-  days?: { d: string; kcal: number | null; protein_g: number | null; meals: PlannedMeal[] }[]
-  actual?: { day: string; planned_kcal: number | null; actual_kcal: number | null; planned_protein_g: number | null; actual_protein_g: number | null }[]
-  logged?: number
-}
-
-export interface StockRow { food_id: number; name: string; category: string | null; storage: string | null; base_unit: string; on_hand: number; packages_on_hand: number | null; package_label: string | null; par_qty: number | null; next_expiry: string | null }
-
-export interface PantryData extends Base {
-  on_hand?: StockRow[]
-  expiring?: StockRow[]
-  use_up?: { food_id: number; name: string; category: string | null; on_hand: number; base_unit: string; next_expiry: string | null; use_up_rank: number | null; use_up_how: string | null }[]
-  shopping?: { food_id: number; food: string; category: string | null; base_unit: string; needed: number; on_hand: number; shortfall: number; packages_to_buy: number; package_label: string | null; est_cost: number | null; store: string | null }[]
-  shopping_from?: string
-  shopping_to?: string
 }

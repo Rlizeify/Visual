@@ -37,14 +37,6 @@ export function monthDay(iso: string, thisYear?: number): string {
   return d.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', ...(withYear ? { year: 'numeric' } : {}) })
 }
 
-/** "5:13 AM" from an "HH:MM:SS" wall time. */
-export function wallTime(t: string | null | undefined): string {
-  if (!t) return ''
-  const [h, m] = t.split(':').map(Number)
-  const ap = h >= 12 ? 'PM' : 'AM'
-  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${ap}`
-}
-
 /** "5:13 AM" (Eastern) from a timestamp. */
 export function stampTime(ts: string | null | undefined): string {
   if (!ts) return ''
@@ -61,17 +53,6 @@ export function signedPct(n: number | null | undefined, digits = 2): string {
   const v = Number(n)
   return `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(digits)}%`
 }
-
-export function money(n: number | null | undefined): string {
-  if (n === null || n === undefined) return ''
-  return Number(n).toLocaleString('en-US', { style: 'currency', currency: 'USD' })
-}
-
-const SLOT_LABEL: Record<string, string> = {
-  breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack', shake: 'Shake',
-  pre_workout: 'Pre-workout', post_workout: 'Post-workout', other: 'Other',
-}
-export const slotLabel = (s: string) => SLOT_LABEL[s] ?? s
 
 export function cap(s: string | null | undefined): string {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-08 — /gym: Food and Pantry removed
+
+- Food/Pantry tabs deleted; nav = Today, Skills, Body, Training
+  (old ?tab=food/pantry links fall back to Today). No calls to gym_food,
+  gym_pantry, gym_meal_eaten, gym_set_stock. Dropped their types,
+  meals_today / use_up_today, slotLabel / money / wallTime, bowl/box icons
+  and food/pantry-only CSS. Body this_week unchanged (kcal/protein still
+  come from chat-logged daily totals).
+
 ## 2026-12-08 — /gym: schedule is a queue, 14-day strip
 
 - "Next 14 days" (two rows of 7, day-of-month on each). Tags from

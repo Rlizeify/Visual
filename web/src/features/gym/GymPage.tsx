@@ -1,4 +1,4 @@
-// /gym — coach dashboard. Six tabs (bottom bar on phones, top row on
+// /gym — coach dashboard. Four tabs (bottom bar on phones, top row on
 // wider screens), each reading one owner-gated gym_* function. Tabs stay
 // mounted once opened so switching between sets doesn't refetch.
 
@@ -9,8 +9,6 @@ import TodayTab from './tabs/TodayTab'
 import SkillsTab from './tabs/SkillsTab'
 import BodyTab from './tabs/BodyTab'
 import TrainingTab from './tabs/TrainingTab'
-import FoodTab from './tabs/FoodTab'
-import PantryTab from './tabs/PantryTab'
 import './gym.css'
 
 const TABS = [
@@ -18,8 +16,6 @@ const TABS = [
   { key: 'skills', label: 'Skills', icon: 'tree', Comp: SkillsTab },
   { key: 'body', label: 'Body', icon: 'scale', Comp: BodyTab },
   { key: 'training', label: 'Training', icon: 'dumbbell', Comp: TrainingTab },
-  { key: 'food', label: 'Food', icon: 'bowl', Comp: FoodTab },
-  { key: 'pantry', label: 'Pantry', icon: 'box', Comp: PantryTab },
 ] as const satisfies readonly { key: string; label: string; icon: IconName; Comp: ComponentType }[]
 
 type TabKey = (typeof TABS)[number]['key']
