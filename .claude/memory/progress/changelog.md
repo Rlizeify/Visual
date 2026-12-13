@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-13 — /gym Body: weight chart time-scale controls
+
+- Presets 1W·2W·4W·3M·1Y·All in one non-wrapping row (44px, fits 320+),
+  default 4W, remembered (`mheu_gym_weight_range`).
+- x-axis starts at the first weigh-in in range (real date labelled), ends
+  today; goal band anchor unchanged.
+- 7-day avg dropped inside weigh-in gaps >7 days and split there; faint
+  dashed connector marks the gap (`lib/weightChart.ts`).
+- LineChart `view`/`zoom`: pinch zoom, horizontal drag pan, tap-and-hold
+  scrub, double-tap reset, ctrl+wheel / sideways wheel on desktop; limits
+  first weigh-in..today, min 7 days; presets show no active state while
+  zoomed; y rescales to visible points; labels' decimals follow the step.
+  Vertical drags stay page scroll (pan-y + touchmove cancelled only for
+  owned gestures).
+- Change stat taps through this week → 2 → 4 weeks (avg vs N weeks back,
+  goal scaled), remembered (`mheu_gym_change_weeks`).
+- Verified: 88 vitest (new weightChart tests), build, Playwright Chromium
+  iPhone emulation 375/430 with CDP multi-touch. No WebKit here: not run
+  in real iPhone Safari.
+
 ## 2026-12-08 — /gym: Food and Pantry removed
 
 - Food/Pantry tabs deleted; nav = Today, Skills, Body, Training

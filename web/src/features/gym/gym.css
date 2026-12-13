@@ -70,6 +70,10 @@
 .gym-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .gym-stat__value { font-size: var(--text-2xl); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .gym-stat__label { font-size: var(--text-xs); color: var(--text-muted); }
+/* Tap-to-cycle stat: a button that looks like the others. */
+.gym-stat--tap { text-align: left; align-items: flex-start; padding: 0; min-height: var(--tap); border-radius: var(--radius); cursor: pointer; }
+.gym-stat--tap .gym-stat__label { text-decoration: underline dotted; text-underline-offset: 3px; }
+.gym-stat--tap:active { opacity: 0.7; }
 .gym-call { font-size: var(--text-sm); }
 
 .gym-lifts { list-style: none; display: flex; flex-direction: column; gap: var(--space-3); }
@@ -132,6 +136,8 @@
   color: var(--text-secondary); font-size: var(--text-sm);
 }
 .gym-seg__btn.is-on { border-color: var(--accent-border); color: var(--accent-text); background: var(--surface-2); }
+.gym-seg--tight { flex-wrap: nowrap; gap: 2px; }
+.gym-seg--tight .gym-seg__btn { padding: 0 var(--space-1); font-variant-numeric: tabular-nums; }
 
 .gym-chart { width: 100%; min-width: 0; touch-action: pan-y; }
 .gym-chart svg { width: 100%; height: auto; user-select: none; }
@@ -142,6 +148,9 @@
 .gym-chart__dot { fill: var(--text-secondary); }
 .gym-chart__line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
 .gym-chart__cursor { stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 3 3; }
+/* Faint dashed link across a weigh-in gap: not trend data. */
+.gym-chart__gap { stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 2 5; opacity: 0.55; }
+.gym-chart--zoom svg { -webkit-user-select: none; -webkit-touch-callout: none; }
 
 .gym-legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--text-xs); }
 .gym-legend i { display: inline-block; vertical-align: middle; margin-right: var(--space-1); }
