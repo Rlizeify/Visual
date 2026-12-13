@@ -1,8 +1,15 @@
 # Active Context
 
-**Last updated**: 2026-12-07 (gym skills / measurements / filters)
+**Last updated**: 2026-12-13 (gym skill tree full-page)
 
 ## Current State
+
+### /gym Skills Tree view, full-page (2026-12-13) — live on main
+
+Tree view fills header→tab bar, body scroll locked, overlay toggle and
+zoom controls. Tested with a 22-track mock in Chromium iPhone emulation,
+not real Safari. Open: gym_skills() may not return per-node `requires`;
+without it, cross-track gates attach to each track's step 1.
 
 ### /gym skills + measurements + filters (2026-12-07) — live on main (deployed 2026-12-07)
 
