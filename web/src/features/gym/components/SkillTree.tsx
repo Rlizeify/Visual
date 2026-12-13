@@ -4,7 +4,7 @@
 //
 // Gestures (inside the canvas only; touch-action: none there, so the page
 // still scrolls everywhere else): one-finger drag pans, pinch zooms,
-// double-tap fits the whole tree, tap opens a node. Desktop: drag pans,
+// double-tap fits the whole tree, tap opens a node. Opens fitted. Desktop: drag pans,
 // ctrl+wheel / trackpad pinch zooms, sideways wheel pans, double-click fits.
 // The transform is written straight to the DOM while a gesture runs.
 
@@ -103,32 +103,8 @@ const SkillTree = forwardRef<SkillTreeHandle, Props>(function SkillTree({ graph,
     centreOn((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, k, animate)
   }, [layout, centreOn])
 
-  /** First view, at a readable zoom: frame the largest group of "current"
-   *  nodes that fits on screen together (all of them when they fit). */
-  const home = useCallback(() => {
-    const cur = [...graph.nodes.values()].filter(n => n.status === 'current').map(n => layout.pos.get(n.id)!).filter(Boolean)
-    if (!cur.length) { fitAll(false); return }
-    const { w, h } = size.current
-    const frame = (ps: typeof cur) => {
-      const xs = ps.map(p => p.x), ys = ps.map(p => p.y)
-      return { x0: Math.min(...xs) - 70, x1: Math.max(...xs) + 70, y0: Math.min(...ys) - 40, y1: Math.max(...ys) + 70 }
-    }
-    const fits = (b: ReturnType<typeof frame>) => Math.min(1, w / (b.x1 - b.x0), h / (b.y1 - b.y0))
-    let best = cur.slice(0, 1)
-    const all = frame(cur)
-    if (fits(all) >= READ_K) best = cur
-    else {
-      const ww = w / READ_K, hh = h / READ_K
-      for (const c of cur) {
-        // Current nodes in a screen-sized window anchored around c.
-        const near = cur.filter(p => Math.abs(p.x - c.x) <= ww / 2 - 70 && Math.abs(p.y - c.y) <= hh / 2 - 70)
-        const b = frame(near)
-        if (near.length > best.length && fits(b) >= READ_K) best = near
-      }
-    }
-    const b = frame(best)
-    centreOn((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, Math.max(READ_K, Math.min(1, fits(b))), false)
-  }, [graph, layout, fitAll, centreOn])
+  /** First view: the whole tree, fitted to the canvas. */
+  const home = useCallback(() => fitAll(false), [fitAll])
 
   useImperativeHandle(ref, () => ({
     focus: (id: string) => {

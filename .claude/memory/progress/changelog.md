@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 — /gym Skills tree opens fitted
+
+- Tree view now loads (and reloads) showing the whole tree, same as Fit,
+  instead of zooming in on the current steps.
+
 ## 2026-12-13 — /gym Skills: full-page Tree view
 
 - Tree view fills the space between the site header and the gym tab bar
