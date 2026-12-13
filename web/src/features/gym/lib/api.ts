@@ -198,6 +198,8 @@ export interface SkillNode {
   last_sets: string | null
   best_sets: string | null
   cues: string | null
+  /** skill_nodes.requires (node ids), when the payload carries it. */
+  requires?: (number | string)[] | null
 }
 
 export interface SkillTrack {

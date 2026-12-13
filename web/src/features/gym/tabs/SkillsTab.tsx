@@ -2,13 +2,21 @@
 // area; each is a vertical chain of steps. Tap a step for its sheet:
 // numbers, cues, and "I can already do this" / Undo (gym_skill_mark),
 // which return the whole payload, so the tree re-renders from it.
+// A List · Tree toggle (remembered) switches to the game-style tree
+// (components/SkillTree); the list view is unchanged.
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { markSkill, useGym, type SkillArea, type SkillNode, type SkillTrack, type SkillsData } from '../lib/api'
 import { monthDay, shortDay } from '../lib/format'
 import { Empty, Failed, Loading, NoCoachData, Section, Updated } from '../components/TabStatus'
 import { useBodyScrollLock, useSwipeToDismiss } from '../../../lib/swipeToDismiss'
+import SkillTree, { type SkillTreeHandle } from '../components/SkillTree'
+import { buildGraph, layoutTree } from '../lib/skillTree'
+import { readPref, writePref } from '../lib/weightChart'
+
+type ViewKey = 'list' | 'tree'
+const VIEW_KEY = 'mheu_gym_skills_view'
 
 const AREAS: { key: SkillArea; label: string }[] = [
   { key: 'pull', label: 'Pull' },
@@ -22,7 +30,30 @@ const STATUS_LABEL = { mastered: 'Mastered', current: 'Working on', locked: 'Loc
 
 export default function SkillsTab() {
   const { data, error, loading, reload, mutate } = useGym<SkillsData>('gym_skills')
-  const [open, setOpen] = useState<number | null>(null)
+  // Node ids as strings (the tree's graph keys); the list passes numbers.
+  const [open, setOpen] = useState<string | null>(null)
+  const [view, setViewState] = useState<ViewKey>(() => (readPref(VIEW_KEY) === 'tree' ? 'tree' : 'list'))
+  const [treeShown, setTreeShown] = useState(view === 'tree')
+  const scrollBy = useRef<Record<ViewKey, number>>({ list: 0, tree: 0 })
+  const restore = useRef<number | null>(null)
+  const treeRef = useRef<SkillTreeHandle>(null)
+
+  function setView(v: ViewKey) {
+    if (v === view) return
+    scrollBy.current[view] = window.scrollY
+    restore.current = scrollBy.current[v]
+    setViewState(v); setTreeShown(s => s || v === 'tree'); writePref(VIEW_KEY, v)
+  }
+  // Each view keeps its own page scroll; the tree keeps its pan/zoom
+  // (it stays mounted) and the open node's sheet stays open.
+  useLayoutEffect(() => {
+    if (restore.current === null) return
+    window.scrollTo(0, restore.current)
+    restore.current = null
+  }, [view])
+
+  const graph = useMemo(() => (data?.tracks ? buildGraph(data.tracks) : null), [data])
+  const layout = useMemo(() => (graph ? layoutTree(graph) : null), [graph])
 
   if (error && !data) return <Failed message={error} onRetry={reload} />
   if (data?.role === 'viewer') return <NoCoachData />
@@ -37,23 +68,63 @@ export default function SkillsTab() {
 
   let sel: { track: SkillTrack; node: SkillNode } | null = null
   for (const t of tracks) {
-    const n = t.nodes.find(x => x.id === open)
+    const n = t.nodes.find(x => String(x.id) === open)
     if (n) { sel = { track: t, node: n }; break }
   }
 
+  // Tree sheet extras: what this step needs (missing ones flagged) and
+  // what it opens up; each jumps to that node.
+  const links = view === 'tree' && graph && open && graph.nodes.has(open) ? (() => {
+    const me = graph.nodes.get(open)!
+    const item = (id: string) => {
+      const n = graph.nodes.get(id)!
+      return { id, label: `${n.track.name}: ${n.node.exercise}`, goal: n.node.goal, mastered: n.status === 'mastered' }
+    }
+    return {
+      requires: me.requires.filter(id => graph.nodes.has(id)).map(item),
+      unlocks: graph.unlocks(open).map(item),
+      missing: graph.missing(open).length,
+      locked: me.status === 'locked',
+    }
+  })() : undefined
+  const jump = (id: string) => { setOpen(id); treeRef.current?.focus(id) }
+
   return (
     <div className="stack gym-tab">
-      <Updated at={data.updated_at} loading={loading} onReload={reload} />
-      {groups.length === 0 && <Empty>No skill tracks yet.</Empty>}
-      {groups.map(g => (
-        <Section key={g.key} title={g.label}>
-          <div className="gym-tree">
-            {g.tracks.map(t => <TrackCard key={t.id} t={t} onOpen={setOpen} />)}
-          </div>
-        </Section>
-      ))}
+      <div className="gym-skills-bar">
+        <div className="gym-seg gym-seg--view" role="radiogroup" aria-label="Skills view">
+          {(['list', 'tree'] as const).map(v => (
+            <button key={v} type="button" role="radio" aria-checked={view === v}
+              className={`gym-seg__btn${view === v ? ' is-on' : ''}`} onClick={() => setView(v)}>
+              {v === 'list' ? 'List' : 'Tree'}
+            </button>
+          ))}
+        </div>
+        <Updated at={data.updated_at} loading={loading} onReload={reload} />
+      </div>
+      <div hidden={view !== 'list'} className="stack gym-tab">
+        {groups.length === 0 && <Empty>No skill tracks yet.</Empty>}
+        {groups.map(g => (
+          <Section key={g.key} title={g.label}>
+            <div className="gym-tree">
+              {g.tracks.map(t => <TrackCard key={t.id} t={t} onOpen={id => setOpen(String(id))} />)}
+            </div>
+          </Section>
+        ))}
+      </div>
+      {treeShown && graph && layout && (
+        <div hidden={view !== 'tree'}>
+          {graph.nodes.size === 0 ? <Empty>No skill tracks yet.</Empty> : (
+            <>
+              <SkillTree ref={treeRef} graph={graph} layout={layout} selected={view === 'tree' ? open : null} onSelect={setOpen} />
+              <p className="faint gym-small st-hint">Drag to move · pinch to zoom · double-tap to see it all</p>
+            </>
+          )}
+        </div>
+      )}
       {sel && (
-        <NodeSheet track={sel.track} node={sel.node} thisYear={thisYear}
+        <NodeSheet track={sel.track} node={view === 'tree' && graph?.nodes.get(open!) ? { ...sel.node, status: graph.nodes.get(open!)!.status } : sel.node}
+          thisYear={thisYear} links={links} onJump={jump}
           onClose={() => setOpen(null)}
           onData={d => mutate(old => ({ ...old, ...d }))} />
       )}
@@ -104,8 +175,13 @@ function TrackCard({ t, onOpen }: { t: SkillTrack; onOpen: (id: number) => void 
   )
 }
 
-function NodeSheet({ track, node, thisYear, onClose, onData }: {
+interface SheetLink { id: string; label: string; goal: string | null; mastered: boolean }
+
+function NodeSheet({ track, node, thisYear, links, onJump, onClose, onData }: {
   track: SkillTrack; node: SkillNode; thisYear?: number
+  /** Tree view only: requirements and what this step unlocks. */
+  links?: { requires: SheetLink[]; unlocks: SheetLink[]; missing: number; locked: boolean }
+  onJump?: (id: string) => void
   onClose: () => void; onData: (d: SkillsData) => void
 }) {
   const [busy, setBusy] = useState(false)
@@ -163,10 +239,15 @@ function NodeSheet({ track, node, thisYear, onClose, onData }: {
             )}
           </dl>
           {cues && <p className="muted gym-small">{cues}</p>}
+          {links && links.locked && links.missing > 0 && (
+            <p className="gym-small st-missing">Needs {links.missing} more: {links.requires.filter(r => !r.mastered).map(r => r.label).join(', ')}</p>
+          )}
+          {links && links.requires.length > 0 && <LinkList title="Requires" items={links.requires} onJump={onJump} />}
+          {links && links.unlocks.length > 0 && <LinkList title="Unlocks" items={links.unlocks} onJump={onJump} />}
           {err && <p className="gym-err" role="alert">{err}</p>}
           <div className="gym-actions">
             {node.status !== 'mastered' && (
-              <button type="button" className="btn btn--sm gym-skill-btn" disabled={busy} onClick={() => mark(true)}>I can already do this</button>
+              <button type="button" className={`btn btn--sm ${links ? 'btn--primary' : 'gym-skill-btn'}`} disabled={busy} onClick={() => mark(true)}>I can already do this</button>
             )}
             {node.mastered_by === 'marked' && (
               <button type="button" className="btn btn--ghost btn--sm" disabled={busy} onClick={() => mark(false)}>Undo</button>
@@ -178,5 +259,24 @@ function NodeSheet({ track, node, thisYear, onClose, onData }: {
       </div>
     </div>,
     document.body,
+  )
+}
+
+function LinkList({ title, items, onJump }: { title: string; items: SheetLink[]; onJump?: (id: string) => void }) {
+  return (
+    <section className="gym-sheet__group">
+      <h3 className="label gym-sheet__group-title">{title}</h3>
+      <ul className="st-links">
+        {items.map(i => (
+          <li key={i.id}>
+            <button type="button" className={`st-link${i.mastered ? ' is-met' : ' is-unmet'}`} onClick={() => onJump?.(i.id)}>
+              <span className="st-link__mark" aria-hidden>{i.mastered ? '✓' : ''}</span>
+              <span className="st-link__text">{i.label}{i.goal && <span className="faint"> · {i.goal}</span>}</span>
+              <span className="sr-only">{i.mastered ? ' (done)' : ' (not yet)'}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

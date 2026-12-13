@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-13 — /gym Skills: Tree view
+
+- List · Tree toggle (remembered: `mheu_gym_skills_view`, default List);
+  list markup unchanged. Each view keeps its page scroll; the tree stays
+  mounted (keeps pan/zoom); the open node's sheet survives a switch.
+- `lib/skillTree.ts`: graph from gym_skills — root→step 1, step N-1→N,
+  gates from per-node `requires` when the payload has them, else the
+  track's `requires` gate its step 1 (gym_skills has no per-node requires
+  today, so Muscle-up's gate lands on its step 1). Radial layout: area
+  wings round a Start node, step 1 innermost; gate curves run down the
+  channels between rays and across the empty middle.
+- `components/SkillTree.tsx`: SVG canvas, transform written to the DOM
+  during gestures; drag pan, pinch zoom, double-tap fit, tap node →
+  sheet; opens on the current nodes at a readable zoom. Mastered = filled
+  accent + glow + check, lit out-edges; current = outline + pulse +
+  progress ring "8/10" (weakest best set vs goal reps); locked = grey +
+  lock, dashed in-edges. Reduced motion: no pulse/glow.
+- Sheet (tree only): Requires / Unlocks lists (tap to jump + centre),
+  "Needs N more: …" on locked steps.
+- Verified: 93 vitest, build, Playwright iPhone emulation 375/430 with
+  CDP multi-touch. No WebKit here.
+
 ## 2026-12-13 — /gym Body: weight chart time-scale controls
 
 - Presets 1W·2W·4W·3M·1Y·All in one non-wrapping row (44px, fits 320+),
