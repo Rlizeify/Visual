@@ -8,7 +8,7 @@
 //   preventDefault only then, so iOS neither scrolls nor rubber-bands.
 // - overlay: gets `is-dragging` and `--sheet-dim` (1 → 0) for the scrim.
 
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 
 /** Vertical movement (px) before a press becomes a drag; under it is a tap. */
 export const DRAG_SLOP = 8
@@ -240,27 +240,39 @@ export function useSwipeToDismiss({ overlayRef, panelRef, handleRef, scrollRef, 
 }
 
 /** Freeze the page behind a sheet, iOS Safari included (overflow: hidden
- *  alone still lets it scroll and rubber-band). Restores the scroll spot. */
-export function useBodyScrollLock(): void {
-  useEffect(() => {
+ *  alone still lets it scroll and rubber-band). Restores the scroll spot.
+ *  Reference-counted, so locks can nest (a sheet over the full-page skill
+ *  tree) and release in any order: the first lock freezes the page, the
+ *  last release restores it. `active` false = no lock. */
+let locks = 0
+let saved: { y: number; position: string; top: string; width: string; overflow: string; overscroll: string } | null = null
+
+export function useBodyScrollLock(active = true): void {
+  useLayoutEffect(() => {
+    if (!active) return
     const { body, documentElement: html } = document
-    const y = window.scrollY
-    const prev = {
-      position: body.style.position, top: body.style.top, width: body.style.width,
-      overflow: body.style.overflow, overscroll: html.style.overscrollBehavior,
+    if (locks++ === 0) {
+      const y = window.scrollY
+      saved = {
+        y, position: body.style.position, top: body.style.top, width: body.style.width,
+        overflow: body.style.overflow, overscroll: html.style.overscrollBehavior,
+      }
+      body.style.position = 'fixed'
+      body.style.top = `-${y}px`
+      body.style.width = '100%'
+      body.style.overflow = 'hidden'
+      html.style.overscrollBehavior = 'none'
     }
-    body.style.position = 'fixed'
-    body.style.top = `-${y}px`
-    body.style.width = '100%'
-    body.style.overflow = 'hidden'
-    html.style.overscrollBehavior = 'none'
     return () => {
-      body.style.position = prev.position
-      body.style.top = prev.top
-      body.style.width = prev.width
-      body.style.overflow = prev.overflow
-      html.style.overscrollBehavior = prev.overscroll
-      window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior })
+      if (--locks > 0 || !saved) return
+      const p = saved
+      saved = null
+      body.style.position = p.position
+      body.style.top = p.top
+      body.style.width = p.width
+      body.style.overflow = p.overflow
+      html.style.overscrollBehavior = p.overscroll
+      window.scrollTo({ top: p.y, behavior: 'instant' as ScrollBehavior })
     }
-  }, [])
+  }, [active])
 }

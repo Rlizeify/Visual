@@ -14,6 +14,10 @@ import { AREA_LABEL, NODE_R, ROOT, edgePath, progress, shortName, type Graph, ty
 export interface SkillTreeHandle {
   /** Pan (and zoom in if needed) so this node is centred. */
   focus: (id: string) => void
+  /** Whole tree in view. */
+  fit: () => void
+  /** Zoom about the canvas centre (factor > 1 zooms in). */
+  zoomBy: (factor: number) => void
 }
 
 interface Props {
@@ -26,7 +30,9 @@ interface Props {
 interface T { k: number; x: number; y: number }
 
 const MAX_K = 2.5
-const READ_K = 0.85 // a zoom where node text reads comfortably on a phone
+const READ_K = 0.8 // node names read at ~11px on a phone here
+const GOAL_K = 0.6 // below this, goal lines are hidden
+const NAME_K = 0.33 // below this, names too (wing labels stay, counter-scaled)
 const SLOP = 8
 const DOUBLE_TAP_MS = 320
 
@@ -43,6 +49,13 @@ const SkillTree = forwardRef<SkillTreeHandle, Props>(function SkillTree({ graph,
   const apply = useCallback(() => {
     const { k, x, y } = t.current
     layer.current?.setAttribute('transform', `translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${k.toFixed(4)})`)
+    const el = box.current
+    if (el) {
+      el.classList.toggle('is-far', k < GOAL_K)
+      el.classList.toggle('is-tiny', k < NAME_K)
+      // Wing labels keep a readable on-screen size at any zoom.
+      el.style.setProperty('--st-inv', String(Math.min(5, Math.max(1, 1 / k))))
+    }
   }, [])
 
   const minK = useCallback(() => {
@@ -90,17 +103,31 @@ const SkillTree = forwardRef<SkillTreeHandle, Props>(function SkillTree({ graph,
     centreOn((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, k, animate)
   }, [layout, centreOn])
 
-  /** First view: the user's current nodes, readable. If they all fit at a
-   *  readable zoom, frame them; otherwise centre on the first one. */
+  /** First view, at a readable zoom: frame the largest group of "current"
+   *  nodes that fits on screen together (all of them when they fit). */
   const home = useCallback(() => {
     const cur = [...graph.nodes.values()].filter(n => n.status === 'current').map(n => layout.pos.get(n.id)!).filter(Boolean)
     if (!cur.length) { fitAll(false); return }
     const { w, h } = size.current
-    const xs = cur.map(p => p.x), ys = cur.map(p => p.y)
-    const bx0 = Math.min(...xs) - 80, bx1 = Math.max(...xs) + 80, by0 = Math.min(...ys) - 50, by1 = Math.max(...ys) + 70
-    const k = Math.min(1, w / (bx1 - bx0), h / (by1 - by0))
-    if (k >= READ_K * 0.8) centreOn((bx0 + bx1) / 2, (by0 + by1) / 2, k, false)
-    else centreOn(cur[0].x, cur[0].y + 15, READ_K, false)
+    const frame = (ps: typeof cur) => {
+      const xs = ps.map(p => p.x), ys = ps.map(p => p.y)
+      return { x0: Math.min(...xs) - 70, x1: Math.max(...xs) + 70, y0: Math.min(...ys) - 40, y1: Math.max(...ys) + 70 }
+    }
+    const fits = (b: ReturnType<typeof frame>) => Math.min(1, w / (b.x1 - b.x0), h / (b.y1 - b.y0))
+    let best = cur.slice(0, 1)
+    const all = frame(cur)
+    if (fits(all) >= READ_K) best = cur
+    else {
+      const ww = w / READ_K, hh = h / READ_K
+      for (const c of cur) {
+        // Current nodes in a screen-sized window anchored around c.
+        const near = cur.filter(p => Math.abs(p.x - c.x) <= ww / 2 - 70 && Math.abs(p.y - c.y) <= hh / 2 - 70)
+        const b = frame(near)
+        if (near.length > best.length && fits(b) >= READ_K) best = near
+      }
+    }
+    const b = frame(best)
+    centreOn((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, Math.max(READ_K, Math.min(1, fits(b))), false)
   }, [graph, layout, fitAll, centreOn])
 
   useImperativeHandle(ref, () => ({
@@ -108,7 +135,15 @@ const SkillTree = forwardRef<SkillTreeHandle, Props>(function SkillTree({ graph,
       const p = layout.pos.get(id)
       if (p) centreOn(p.x, p.y + 15, Math.max(t.current.k, READ_K), true)
     },
-  }), [layout, centreOn])
+    fit: () => fitAll(true),
+    zoomBy: (f: number) => {
+      const { w, h } = size.current
+      const c = t.current
+      const k = Math.max(minK(), Math.min(MAX_K, c.k * f))
+      const wx = (w / 2 - c.x) / c.k, wy = (h / 2 - c.y) / c.k
+      go({ k, x: w / 2 - wx * k, y: h / 2 - wy * k }, true)
+    },
+  }), [layout, centreOn, fitAll, minK, go])
 
   // Size; place the first view once the canvas has a size (it can mount hidden).
   useEffect(() => {
@@ -223,7 +258,12 @@ const SkillTree = forwardRef<SkillTreeHandle, Props>(function SkillTree({ graph,
     el.addEventListener('wheel', onWheel, { passive: false })
     el.addEventListener('gesturestart', stop)
     el.addEventListener('gesturechange', stop)
+    // Taps are handled on pointerup; without this the browser's follow-up
+    // click lands on the sheet that tap just opened and closes it again.
+    const noClick = (e: Event) => { if (e.cancelable) e.preventDefault() }
+    el.addEventListener('touchend', noClick, { passive: false })
     return () => {
+      el.removeEventListener('touchend', noClick)
       el.removeEventListener('wheel', onWheel)
       el.removeEventListener('gesturestart', stop)
       el.removeEventListener('gesturechange', stop)
@@ -250,7 +290,7 @@ const SkillTree = forwardRef<SkillTreeHandle, Props>(function SkillTree({ graph,
       <svg className="st-svg" role="img" aria-label="Skill tree. Drag to pan, pinch to zoom, double-tap to fit. Tap a skill for details.">
         <g ref={layer}>
           {layout.wings.map(w => {
-            const r = 205
+            const r = layout.r1 * 0.6
             return (
               <text key={w.area} className="st-wing" x={r * Math.cos(w.angle)} y={r * Math.sin(w.angle) + 4} textAnchor="middle">
                 {(AREA_LABEL[w.area] ?? w.area).toUpperCase()}
@@ -289,11 +329,11 @@ const SkillTree = forwardRef<SkillTreeHandle, Props>(function SkillTree({ graph,
                   </text>
                 )}
                 <text textAnchor="middle" className="st-node__label">
-                  <tspan x={0} y={NODE_R + 17} className="st-node__name">{shortName(n.node.exercise)}</tspan>
-                  {n.node.goal && <tspan x={0} y={NODE_R + 32} className="st-node__goal">{n.node.goal}</tspan>}
+                  <tspan x={0} y={NODE_R + 19} className="st-node__name">{shortName(n.node.exercise)}</tspan>
+                  {n.node.goal && <tspan x={0} y={NODE_R + 35} className="st-node__goal">{n.node.goal}</tspan>}
                 </text>
                 {/* Hit area: disc + label, at least 44px tall. */}
-                <rect x={-52} y={-NODE_R - 4} width={104} height={NODE_R * 2 + 44} className="st-node__hit" />
+                <rect x={-60} y={-NODE_R - 4} width={120} height={NODE_R * 2 + 44} className="st-node__hit" />
               </g>
             )
           })}

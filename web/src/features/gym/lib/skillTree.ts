@@ -88,13 +88,18 @@ export function buildGraph(input: readonly SkillTrack[]): Graph {
 // ---- Layout --------------------------------------------------------------
 
 export const NODE_R = 22
+/** Smallest radius for step 1; grows with the track count so labels on
+ *  neighbouring rays never touch (MIN_ARC apart). */
 export const STEP1_R = 300
-export const STEP_GAP = 108
+export const STEP_GAP = 112
+const MIN_ARC = 132
 const WING_GAP = 0.8 // empty slots between areas
 
 export interface Pos { x: number; y: number }
 export interface Layout {
   pos: Map<string, Pos>
+  /** Step-1 radius used. */
+  r1: number
   /** Ray angle of each track (radians, 0 = right, clockwise). */
   angle: Map<string, number>
   /** Half the angle between neighbouring tracks. */
@@ -114,6 +119,7 @@ export function layoutTree(g: Graph): Layout {
   const areas = [...new Set(tracks.map(t => t.area))]
   const slots = Math.max(1, tracks.length + areas.length * WING_GAP)
   const slot = (2 * Math.PI) / slots
+  const r1 = Math.max(STEP1_R, MIN_ARC / slot)
   const wings: Layout['wings'] = []
   let a = -Math.PI / 2 + (WING_GAP / 2) * slot
   for (const area of areas) {
@@ -122,7 +128,7 @@ export function layoutTree(g: Graph): Layout {
     for (const t of inWing) {
       angle.set(sid(t.id), a)
       const steps = [...t.nodes].sort((p, q) => p.step - q.step)
-      steps.forEach((n, i) => pos.set(sid(n.id), polar(STEP1_R + i * STEP_GAP, a)))
+      steps.forEach((n, i) => pos.set(sid(n.id), polar(r1 + i * STEP_GAP, a)))
       a += slot
     }
     wings.push({ area, angle: (first + a - slot) / 2 })
@@ -134,7 +140,7 @@ export function layoutTree(g: Graph): Layout {
     x0 = Math.min(x0, p.x - 70); x1 = Math.max(x1, p.x + 70)
     y0 = Math.min(y0, p.y - NODE_R - 10); y1 = Math.max(y1, p.y + NODE_R + 44)
   }
-  return { pos, angle, halfSlot: slot / 2, wings, bounds: { x0, y0, x1, y1 } }
+  return { pos, r1, angle, halfSlot: slot / 2, wings, bounds: { x0, y0, x1, y1 } }
 }
 
 /** SVG path for an edge. Root and step edges are straight; gates leave
@@ -152,10 +158,11 @@ export function edgePath(e: TreeEdge, g: Graph, l: Layout): string {
   const s = d >= 0 ? 1 : -1
   const ca = ta + s * l.halfSlot, cb = tb - s * l.halfSlot
   const rA = Math.hypot(A.x, A.y), rB = Math.hypot(B.x, B.y)
-  const rin = STEP1_R - 90
+  // Inside the step-1 ring only spokes live: curves cross there.
+  const rin = l.r1 * 0.72
   const Pa = polar(rin, ca), Pb = polar(rin, cb)
   return `M${f(A)}C${f(polar(rA, ca))} ${f(polar(rin + 40, ca))} ${f(Pa)}`
-    + `C${f(polar(rin - 70, ca))} ${f(polar(rin - 70, cb))} ${f(Pb)}`
+    + `C${f(polar(rin * 0.7, ca))} ${f(polar(rin * 0.7, cb))} ${f(Pb)}`
     + `C${f(polar(rin + 40, cb))} ${f(polar(rB, cb))} ${f(B)}`
 }
 

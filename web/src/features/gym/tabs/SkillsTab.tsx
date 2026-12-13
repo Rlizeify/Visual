@@ -5,7 +5,7 @@
 // A List · Tree toggle (remembered) switches to the game-style tree
 // (components/SkillTree); the list view is unchanged.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { markSkill, useGym, type SkillArea, type SkillNode, type SkillTrack, type SkillsData } from '../lib/api'
 import { monthDay, shortDay } from '../lib/format'
@@ -34,23 +34,21 @@ export default function SkillsTab() {
   const [open, setOpen] = useState<string | null>(null)
   const [view, setViewState] = useState<ViewKey>(() => (readPref(VIEW_KEY) === 'tree' ? 'tree' : 'list'))
   const [treeShown, setTreeShown] = useState(view === 'tree')
-  const scrollBy = useRef<Record<ViewKey, number>>({ list: 0, tree: 0 })
-  const restore = useRef<number | null>(null)
+  const listY = useRef(0)
   const treeRef = useRef<SkillTreeHandle>(null)
 
   function setView(v: ViewKey) {
     if (v === view) return
-    scrollBy.current[view] = window.scrollY
-    restore.current = scrollBy.current[v]
+    if (v === 'tree') { listY.current = window.scrollY; window.scrollTo(0, 0) }
     setViewState(v); setTreeShown(s => s || v === 'tree'); writePref(VIEW_KEY, v)
   }
-  // Each view keeps its own page scroll; the tree keeps its pan/zoom
-  // (it stays mounted) and the open node's sheet stays open.
+  // The tree owns the page: no body scroll (or iOS rubber-band) behind
+  // it. Back in the list, its scroll position comes back.
+  useBodyScrollLock(view === 'tree')
   useLayoutEffect(() => {
-    if (restore.current === null) return
-    window.scrollTo(0, restore.current)
-    restore.current = null
+    if (view === 'list' && listY.current) { window.scrollTo(0, listY.current); listY.current = 0 }
   }, [view])
+  const box = useFullBox(view === 'tree')
 
   const graph = useMemo(() => (data?.tracks ? buildGraph(data.tracks) : null), [data])
   const layout = useMemo(() => (graph ? layoutTree(graph) : null), [graph])
@@ -91,17 +89,12 @@ export default function SkillsTab() {
 
   return (
     <div className="stack gym-tab">
-      <div className="gym-skills-bar">
-        <div className="gym-seg gym-seg--view" role="radiogroup" aria-label="Skills view">
-          {(['list', 'tree'] as const).map(v => (
-            <button key={v} type="button" role="radio" aria-checked={view === v}
-              className={`gym-seg__btn${view === v ? ' is-on' : ''}`} onClick={() => setView(v)}>
-              {v === 'list' ? 'List' : 'Tree'}
-            </button>
-          ))}
+      {view === 'list' && (
+        <div className="gym-skills-bar">
+          <ViewToggle view={view} onChange={setView} />
+          <Updated at={data.updated_at} loading={loading} onReload={reload} />
         </div>
-        <Updated at={data.updated_at} loading={loading} onReload={reload} />
-      </div>
+      )}
       <div hidden={view !== 'list'} className="stack gym-tab">
         {groups.length === 0 && <Empty>No skill tracks yet.</Empty>}
         {groups.map(g => (
@@ -113,12 +106,19 @@ export default function SkillsTab() {
         ))}
       </div>
       {treeShown && graph && layout && (
-        <div hidden={view !== 'tree'}>
+        <div hidden={view !== 'tree'} className="st-full" style={box}>
           {graph.nodes.size === 0 ? <Empty>No skill tracks yet.</Empty> : (
-            <>
-              <SkillTree ref={treeRef} graph={graph} layout={layout} selected={view === 'tree' ? open : null} onSelect={setOpen} />
-              <p className="faint gym-small st-hint">Drag to move · pinch to zoom · double-tap to see it all</p>
-            </>
+            <SkillTree ref={treeRef} graph={graph} layout={layout} selected={view === 'tree' ? open : null} onSelect={setOpen} />
+          )}
+          <div className="st-overlay st-overlay--tl">
+            <ViewToggle view={view} onChange={setView} />
+          </div>
+          {graph.nodes.size > 0 && (
+            <div className="st-overlay st-overlay--br" role="group" aria-label="Zoom">
+              <button type="button" className="st-pill st-pill--icon" aria-label="Zoom in" onClick={() => treeRef.current?.zoomBy(1.4)}>+</button>
+              <button type="button" className="st-pill st-pill--icon" aria-label="Zoom out" onClick={() => treeRef.current?.zoomBy(1 / 1.4)}>−</button>
+              <button type="button" className="st-pill" aria-label="Fit the whole tree" onClick={() => treeRef.current?.fit()}>Fit</button>
+            </div>
           )}
         </div>
       )}
@@ -279,4 +279,45 @@ function LinkList({ title, items, onJump }: { title: string; items: SheetLink[];
       </ul>
     </section>
   )
+}
+
+function ViewToggle({ view, onChange }: { view: ViewKey; onChange: (v: ViewKey) => void }) {
+  return (
+    <div className="st-toggle" role="radiogroup" aria-label="Skills view">
+      {(['list', 'tree'] as const).map(v => (
+        <button key={v} type="button" role="radio" aria-checked={view === v}
+          className={`st-pill${view === v ? ' is-on' : ''}`} onClick={() => onChange(v)}>
+          {v === 'list' ? 'List' : 'Tree'}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** The box between the site header and the gym tab bar (bottom bar on
+ *  phones, a sticky strip under the header on wider screens), measured
+ *  so the full-page tree fills exactly that space. */
+function useFullBox(active: boolean): CSSProperties | undefined {
+  const [box, setBox] = useState<{ top: number; bottom: number } | null>(null)
+  useLayoutEffect(() => {
+    if (!active) return
+    const measure = () => {
+      const vh = window.innerHeight
+      let top = document.querySelector('header.nav')?.getBoundingClientRect().bottom ?? 0
+      let bottom = 0
+      const tabs = document.querySelector('.gym-tabs')?.getBoundingClientRect()
+      if (tabs && tabs.height) {
+        if (tabs.top > vh / 2) bottom = Math.max(0, vh - tabs.top)
+        else top = Math.max(top, tabs.bottom)
+      }
+      setBox(b => (b && b.top === top && b.bottom === bottom ? b : { top, bottom }))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(document.documentElement)
+    window.addEventListener('resize', measure)
+    window.visualViewport?.addEventListener('resize', measure)
+    return () => { ro.disconnect(); window.removeEventListener('resize', measure); window.visualViewport?.removeEventListener('resize', measure) }
+  }, [active])
+  return box ? { top: box.top, bottom: box.bottom } : undefined
 }

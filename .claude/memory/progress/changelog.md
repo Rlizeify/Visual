@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-13 — /gym Skills: full-page Tree view
+
+- Tree view fills the space between the site header and the gym tab bar
+  (`.st-full`, fixed; top/bottom measured in `useFullBox`). No card,
+  border or padding. Body scroll locked while it's showing.
+- `useBodyScrollLock(active)` is now reference-counted and a layout
+  effect, so the node sheet can lock on top of the tree.
+- List · Tree toggle overlaid top-left as 28px pills; + / − / Fit
+  overlaid bottom-right (SkillTree handle: fit, zoomBy).
+- Layout scales its first ring with the number of tracks (22 tracks /
+  ~92 nodes). Goal text hides below 0.6×, names below 0.33×; area labels
+  counter-scale. Home view frames the largest cluster of current nodes.
+- Fix: a tap on a node no longer lets the browser's follow-up click
+  close the sheet it just opened (touchend preventDefault on the canvas).
+
 ## 2026-12-13 — /gym Skills: Tree view
 
 - List · Tree toggle (remembered: `mheu_gym_skills_view`, default List);
