@@ -1,6 +1,8 @@
 // /gym — coach dashboard. Four tabs (bottom bar on phones, top row on
 // wider screens), each reading one owner-gated gym_* function. Tabs stay
-// mounted once opened so switching between sets doesn't refetch.
+// mounted once opened so switching between sets doesn't refetch; each
+// gets `active` so page-wide effects (the skill tree's scroll lock) stop
+// while it's hidden.
 
 import { useEffect, useState, type ComponentType } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -16,7 +18,7 @@ const TABS = [
   { key: 'skills', label: 'Skills', icon: 'tree', Comp: SkillsTab },
   { key: 'body', label: 'Body', icon: 'scale', Comp: BodyTab },
   { key: 'training', label: 'Training', icon: 'dumbbell', Comp: TrainingTab },
-] as const satisfies readonly { key: string; label: string; icon: IconName; Comp: ComponentType }[]
+] as const satisfies readonly { key: string; label: string; icon: IconName; Comp: ComponentType<{ active: boolean }> }[]
 
 type TabKey = (typeof TABS)[number]['key']
 const isTab = (k: string | null): k is TabKey => TABS.some(t => t.key === k)
@@ -57,7 +59,7 @@ export default function GymPage() {
           ))}
         </nav>
         {TABS.map(({ key, Comp }) => opened.has(key) && (
-          <div key={key} hidden={tab !== key}><Comp /></div>
+          <div key={key} hidden={tab !== key}><Comp active={tab === key} /></div>
         ))}
       </div>
     </main>

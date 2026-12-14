@@ -28,7 +28,7 @@ const AREAS: { key: SkillArea; label: string }[] = [
 
 const STATUS_LABEL = { mastered: 'Mastered', current: 'Working on', locked: 'Locked' } as const
 
-export default function SkillsTab() {
+export default function SkillsTab({ active = true }: { active?: boolean }) {
   const { data, error, loading, reload, mutate } = useGym<SkillsData>('gym_skills')
   // Node ids as strings (the tree's graph keys); the list passes numbers.
   const [open, setOpen] = useState<string | null>(null)
@@ -44,11 +44,11 @@ export default function SkillsTab() {
   }
   // The tree owns the page: no body scroll (or iOS rubber-band) behind
   // it. Back in the list, its scroll position comes back.
-  useBodyScrollLock(view === 'tree')
+  useBodyScrollLock(active && view === 'tree')
   useLayoutEffect(() => {
     if (view === 'list' && listY.current) { window.scrollTo(0, listY.current); listY.current = 0 }
   }, [view])
-  const box = useFullBox(view === 'tree')
+  const box = useFullBox(active && view === 'tree')
 
   const graph = useMemo(() => (data?.tracks ? buildGraph(data.tracks) : null), [data])
   const layout = useMemo(() => (graph ? layoutTree(graph) : null), [graph])

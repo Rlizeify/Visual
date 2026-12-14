@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-14 — /gym: scroll lock leaked to other tabs
+
+- Gym tabs stay mounted (hidden), so leaving Skills in Tree view kept the
+  body scroll lock on every other tab until a refresh. GymPage now passes
+  `active` to each tab; the tree's lock and full-page box only apply
+  while Skills is the visible tab.
+
 ## 2026-12-13 — /gym Skills tree opens fitted
 
 - Tree view now loads (and reloads) showing the whole tree, same as Fit,
