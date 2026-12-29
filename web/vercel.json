@@ -9,12 +9,32 @@
     { "source": "/api/admin/presets", "destination": "/api/index?_route=admin.presets" },
     { "source": "/api/(.*)", "destination": "/api/$1" },
     { "source": "/callback", "destination": "/index.html" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/((?!assets/|fonts/).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
       "source": "/gym",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/fonts/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/gym/(.*).webp",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=2592000" }
+      ]
     },
     {
       "source": "/(.*)",
@@ -25,7 +45,7 @@
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" },
         { "key": "Permissions-Policy", "value": "camera=(), geolocation=(), payment=(), usb=(), microphone=(self), display-capture=(self)" },
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-cxQ6YJxqA2kFKBAWs1CYb3fmchgdnvyFUYVa9XXIhyo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://dbfsddgsawjufmqqwwha.supabase.co wss://dbfsddgsawjufmqqwwha.supabase.co https://api.spotify.com https://accounts.spotify.com https://api.pwnedpasswords.com; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests" }
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-pNVVYMx9wvf9dGg/WZMlE6opNamLxbLk+JZbRr1Kl1M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://dbfsddgsawjufmqqwwha.supabase.co wss://dbfsddgsawjufmqqwwha.supabase.co https://api.spotify.com https://accounts.spotify.com https://api.pwnedpasswords.com; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests" }
       ]
     }
   ],

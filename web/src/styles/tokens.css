@@ -96,7 +96,7 @@
 
   /* ---- Signal colors: the accent's positive / negative pair ---
    * Each accent has a default pair (below); <html data-pos/data-neg>
-   * overrides it with the user's pick (src/app/accent.ts). All six
+   * overrides it with the user's pick (src/app/theme.ts). All six
    * pass AA as text on every surface (min 6.1:1) and under dark text. */
   --signal-green: #3ddc84;
   --signal-gold: #ffd84d;
@@ -156,14 +156,16 @@
   --focus-ring: 0 0 0 2px var(--surface-0), 0 0 0 4px var(--accent);
 
   /* ---- Type --------------------------------------------------- */
-  --font-sans: 'IBM Plex Sans', 'Plex Fallback', system-ui, sans-serif;
-  /* Display font: headings, labels, buttons, tabs, big numbers (the rule is
-   * one list in global.css). Body text, inputs and tables use --font-sans.
-   * Gothic is the default; <html data-font="hitmarker"> swaps it (app/font.ts).
+  /* One font for the whole site: body sets --font and everything inherits
+   * it. Gothic is the default; <html data-font="hitmarker"> swaps it
+   * (app/theme.ts). Nothing else sets a font-family (styles.test.ts checks).
    * Blackletter is unreadable in spaced capitals, so case and tracking go
-   * through --caps / --track: never write `uppercase` or a raw positive
-   * letter-spacing on their own. */
-  --font-display: 'PirataOne', 'Gothic Fallback', serif;
+   * through --caps / --track: never write a raw `uppercase` or a positive
+   * letter-spacing on its own. */
+  --font-gothic: 'MheuGothic', 'Gothic Fallback', serif;
+  --font-hitmarker: 'HitmarkerText', 'Hitmarker Fallback', ui-monospace, monospace;
+  --font-serif: 'Times New Roman', Georgia, serif; /* Obsession's quotes only */
+  --font: var(--font-gothic);
   --caps: none;
   --track: 0.1;
   --text-label: var(--text-md); /* small labels: blackletter needs more size than caps do */
@@ -224,7 +226,7 @@
 }
 
 :root[data-font='hitmarker'] {
-  --font-display: 'HitmarkerText', 'Hitmarker Fallback', ui-monospace, monospace;
+  --font: var(--font-hitmarker);
   --caps: uppercase;
   --track: 1;
   --text-label: var(--text-xs);

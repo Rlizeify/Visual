@@ -14,11 +14,11 @@ body {
   min-height: 100dvh;
   background: var(--surface-0);
   color: var(--text-primary);
-  font-family: var(--font-sans);
+  font-family: var(--font); /* one font, inherited: no rule below or in a feature sets it */
   font-size: var(--text-md);
   line-height: var(--leading);
   -webkit-font-smoothing: antialiased;
-  font-synthesis: none; /* PirataOne has one weight: no smeared fake bold */
+  font-synthesis: none; /* the gothic has one weight: no smeared fake bold */
   overflow-x: hidden;
 }
 
@@ -67,18 +67,13 @@ p, li, td, th, span, label { overflow-wrap: anywhere; }
 .row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 
 /* ---- Type ---------------------------------------------------- */
-/* The display font goes on headings, labels and controls, everywhere.
- * Features add their own class names next to their styles. */
-h1, h2, h3, .btn, .label, .field > span, .table th,
-.nav__link, .nav__menu-link, .dropdown__name, .divider-or { font-family: var(--font-display); }
 .eyebrow {
-  font-family: var(--font-display);
   font-size: var(--text-label);
   letter-spacing: calc(var(--tracking-caps) * var(--track));
   text-transform: var(--caps);
   color: var(--accent-text);
 }
-.display { font-family: var(--font-display); letter-spacing: calc(0.04em * var(--track)); text-transform: var(--caps); }
+.display { letter-spacing: calc(0.04em * var(--track)); text-transform: var(--caps); }
 .muted { color: var(--text-secondary); }
 .faint { color: var(--text-muted); }
 
@@ -141,7 +136,7 @@ h1, h2, h3, .btn, .label, .field > span, .table th,
 .btn--spotify { background: var(--spotify); border-color: var(--spotify); color: var(--spotify-on); font-weight: 600; border-radius: var(--radius-pill); }
 .btn--spotify:hover:not(:disabled) { filter: brightness(1.08); background: var(--spotify); border-color: var(--spotify); color: var(--spotify-on); }
 .btn--block { width: 100%; }
-.btn--sm { min-height: 36px; padding: 0 var(--space-3); font-size: var(--text-xs); }
+.btn--sm { min-height: 36px; padding: 0 var(--space-3); }
 .btn--icon { width: var(--tap); padding: 0; }
 .link-btn { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; min-height: var(--tap); }
 

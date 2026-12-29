@@ -111,7 +111,7 @@ export default function Meditations() {
             {open && (
               <pre style={{
                 margin: '10px 0 0',
-                fontFamily: 'Times New Roman, Georgia, serif',
+                fontFamily: 'var(--font-serif)',
                 fontSize: 15,
                 lineHeight: 1.65,
                 whiteSpace: 'pre-wrap',

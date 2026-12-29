@@ -3,6 +3,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { safeNext } from '../../app/routes'
 import { PASSWORD_MAX, isBreachedPassword, passwordProblems } from '../../lib/password'
+import PasswordRules from './PasswordRules'
 import './auth.css'
 
 // 3–20 chars, lowercase letters/numbers/underscores.
@@ -87,15 +88,7 @@ export default function Signup() {
                     maxLength={PASSWORD_MAX} aria-describedby="pw-rules"
                     onChange={e => setPassword(e.target.value)} required />
                 </label>
-                <ul id="pw-rules" className="auth__rules">
-                  {passwordProblems('', []).map(rule => {
-                    const ok = password.length > 0 && !problems.includes(rule)
-                    return <li key={rule} className={ok ? 'is-ok' : undefined}>{rule}</li>
-                  })}
-                  {password.length > 0 && problems
-                    .filter(p => !passwordProblems('', []).includes(p))
-                    .map(p => <li key={p} className="is-bad">{p}</li>)}
-                </ul>
+                <PasswordRules id="pw-rules" password={password} problems={problems} />
                 <label className="field">
                   <span>Confirm password</span>
                   <input className="input" type="password" autoComplete="new-password" value={confirm}

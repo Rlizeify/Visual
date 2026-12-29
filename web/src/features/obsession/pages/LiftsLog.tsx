@@ -10,7 +10,7 @@ import { useAuth } from '../../../context/AuthContext'
 import {
   fetchExercises,
   upsertExercise,
-  createSession,
+  openSession,
   appendSet,
   fetchSets,
   formatShorthand,
@@ -60,7 +60,7 @@ export default function LiftsLog() {
       if (!active) return
       setExercises(ex)
       if (ex[0]) setExerciseName(ex[0].name)
-      const s = await createSession(user.id, today)
+      const s = await openSession(user.id, today)
       if (!active) return
       if (s) {
         setSession(s)

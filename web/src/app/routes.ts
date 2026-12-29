@@ -112,7 +112,7 @@ export const ROUTES: readonly RouteEntry[] = [
     hidden: false,
     navOrder: 9,
     chrome: 'nav',
-    component: lazy(() => import('../pages/admin/AdminPage')),
+    component: lazy(() => import('../features/admin/AdminPage')),
   },
   {
     path: '/obsession/*',

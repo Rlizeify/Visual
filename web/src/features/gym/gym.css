@@ -10,13 +10,6 @@
 .gym-loading, .gym-empty { font-size: var(--text-sm); padding: var(--space-3) 0; }
 .gym-empty-chart { font-size: var(--text-sm); padding: var(--space-6) 0; text-align: center; }
 
-/* Display font (see global.css): names, tabs, tags and big numbers. */
-.gym-tabs__btn, .gym-stat__value, .gym-bodyfat__value, .gym-hero__line, .gym-lift__name, .gym-lift__aim,
-.gym-flag, .gym-strip__dow, .gym-strip__label, .gym-seg__btn, .gym-pos__label, .gym-sheet__title,
-.gym-sheet__group-title, .gym-opt__name, .gym-ex__name, .gym-node__name, .gym-skill__name, .gym-track__name, .gym-workout summary,
-.gym-measure__btn > span:first-child, .gym-filters label, .st-pill, .st-wing { font-family: var(--font-display); }
-.gym-filters .select, .gym-measure__btn .faint { font-family: var(--font-sans); }
-
 /* ---- Tab bar: bottom on phones, top row from tablet up ------------ */
 .gym-tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-nav);
@@ -230,56 +223,12 @@
 /* ---- Per-lift swap sheet ----------------------------------------- */
 .gym-swapped { color: var(--accent-text); }
 .gym-lift__actions { margin-top: var(--space-1); }
-.gym-sheet {
-  position: fixed; inset: 0; z-index: var(--z-modal);
-  display: flex; align-items: flex-end; justify-content: center;
-  overscroll-behavior: contain;
-}
-/* Scrim fades with the drag (--sheet-dim, set by useSwipeToDismiss). */
-.gym-sheet::before {
-  content: ''; position: absolute; inset: 0; background: var(--scrim);
-  opacity: var(--sheet-dim, 1); transition: opacity 200ms ease-out;
-}
-.gym-sheet.is-dragging::before { transition: none; }
-.gym-sheet__panel {
-  width: min(100%, 560px); max-height: 85dvh;
-  display: flex; flex-direction: column; gap: var(--space-3);
-  background: var(--surface-1); border: 1px solid var(--border); border-bottom: 0;
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-3);
-  padding: 0 var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
-  outline: none; position: relative; will-change: transform;
-}
-/* Fills the gap under the sheet while it is pulled up (damped give). */
-.gym-sheet__panel::after {
-  content: ''; position: absolute; left: -1px; right: -1px; top: 100%; height: calc(var(--space-6) * 2);
-  background: var(--surface-1); border: 1px solid var(--border); border-top: 0; border-bottom: 0;
-}
-/* Grabber + header: the drag zone. */
-.gym-sheet__drag {
-  display: flex; flex-direction: column; gap: var(--space-2);
-  margin: 0 calc(var(--space-4) * -1); padding: var(--space-2) var(--space-4) 0;
-  touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
-}
-.gym-sheet.is-dragging .gym-sheet__drag { cursor: grabbing; }
-.gym-sheet__grabber {
-  align-self: center; width: 36px; height: 5px; border-radius: var(--radius-pill);
-  background: var(--gray-500);
-}
-.gym-sheet__head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
-.gym-sheet__titles { min-width: 0; }
-.gym-sheet__title { font-size: var(--text-xl); font-weight: 600; }
-.gym-sheet__keep {
+.gym-swap__keep {
   display: flex; align-items: center; gap: var(--space-2);
   min-height: var(--tap); font-size: var(--text-sm); cursor: pointer;
 }
-.gym-sheet__keep input { width: 20px; height: 20px; accent-color: var(--accent); }
-.gym-sheet__body {
-  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
-  display: flex; flex-direction: column; gap: var(--space-4); min-height: 0;
-}
-.gym-sheet__group { display: flex; flex-direction: column; gap: var(--space-2); }
-.gym-sheet__group-title { font-size: var(--text-label); text-transform: var(--caps); letter-spacing: calc(0.08em * var(--track)); color: var(--text-muted); }
-.gym-sheet__list { list-style: none; display: flex; flex-direction: column; gap: var(--space-2); }
+.gym-swap__keep input { width: 20px; height: 20px; accent-color: var(--accent); }
+.gym-swap__list { list-style: none; display: flex; flex-direction: column; gap: var(--space-2); }
 .gym-opt {
   width: 100%; min-height: var(--tap); text-align: left;
   display: flex; flex-direction: column; gap: var(--space-1);
@@ -291,14 +240,6 @@
 .gym-opt__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
 .gym-opt__name { font-weight: 600; min-width: 0; }
 .gym-opt__reps { flex-shrink: 0; font-size: var(--text-sm); }
-@media (min-width: 768px) {
-  .gym-sheet { align-items: center; padding: var(--space-5); }
-  .gym-sheet__panel { border-bottom: 1px solid var(--border); border-radius: var(--radius-lg); }
-  .gym-sheet__panel::after { display: none; }
-}
-
-/* ---- Calisthenics (teal --skill: a different kind of work) -------- */
-.gym-skill { border-color: color-mix(in srgb, var(--skill) 55%, transparent); background: color-mix(in srgb, var(--skill) 8%, var(--surface-1)); }
 .gym-skill__line { font-size: var(--text-md); }
 .gym-skill__name { font-weight: 600; color: var(--skill-text); }
 .gym-skill-btn { border-color: var(--skill); background: var(--skill); color: var(--skill-on); }

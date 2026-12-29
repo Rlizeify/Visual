@@ -1,91 +1,40 @@
+// Visualizer preset names. GET is public (the visualizer reads them);
+// POST { original_name, display_name } and DELETE { original_name } are
+// for admins.
+
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-// GET is public (the visualizer reads display names); writes need admin.
-import { requireAdmin, service } from '../../_admin.js'
+import { requireAdmin } from '../../_admin.js'
+import { service } from '../../_db.js'
+import { methodNotAllowed, must } from '../../_http.js'
+
+const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null)
 
 export async function handler(req: VercelRequest, res: VercelResponse) {
-  // GET - list all presets (public, no auth required)
   if (req.method === 'GET') {
-    let supabase
-    try {
-      supabase = service()
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Database configuration error'
-      console.error('[admin/presets] ' + msg)
-      return res.status(500).json({ error: msg })
-    }
-
-    const { data, error } = await supabase
-      .from('visualizer_presets')
-      .select('original_name, display_name, updated_at')
-      .order('display_name', { ascending: true })
-
-    if (error) {
-      console.error('[admin/presets] GET error:', error.message)
-      return res.status(500).json({ error: error.message })
-    }
-
-    return res.status(200).json({ presets: data || [] })
+    const presets = must(await service().from('visualizer_presets')
+      .select('original_name, display_name, updated_at').order('display_name'))
+    return res.status(200).json({ presets })
   }
+  if (req.method !== 'POST' && req.method !== 'DELETE') return methodNotAllowed(res, ['GET', 'POST', 'DELETE'])
 
-  // POST/PUT - upsert preset (admin only)
-  if (req.method === 'POST' || req.method === 'PUT') {
-    const admin = await requireAdmin(req, res)
-    if (!admin) return
+  const admin = await requireAdmin(req, res)
+  if (!admin) return
+  // Not trimmed: it must match the preset's own name exactly.
+  const original_name = req.body?.original_name
+  if (typeof original_name !== 'string' || !original_name) return res.status(400).json({ error: 'Missing original_name' })
+  const table = admin.supabase.from('visualizer_presets')
 
-    const { original_name, display_name } = req.body
-    if (!original_name || typeof original_name !== 'string') {
-      return res.status(400).json({ error: 'Missing or invalid original_name' })
-    }
-    if (!display_name || typeof display_name !== 'string') {
-      return res.status(400).json({ error: 'Missing or invalid display_name' })
-    }
-
-    const supabase = admin.supabase
-
-    const { error } = await supabase
-      .from('visualizer_presets')
-      .upsert(
-        {
-          original_name,
-          display_name,
-          updated_at: new Date().toISOString(),
-          updated_by: admin.user.id,
-        },
-        { onConflict: 'original_name' }
-      )
-
-    if (error) {
-      console.error('[admin/presets] POST error:', error.message)
-      return res.status(500).json({ error: error.message })
-    }
-
-    return res.status(200).json({ ok: true })
-  }
-
-  // DELETE - remove preset override (admin only)
   if (req.method === 'DELETE') {
-    const admin = await requireAdmin(req, res)
-    if (!admin) return
-
-    const { original_name } = req.body
-    if (!original_name || typeof original_name !== 'string') {
-      return res.status(400).json({ error: 'Missing or invalid original_name' })
-    }
-
-    const supabase = admin.supabase
-
-    const { error } = await supabase
-      .from('visualizer_presets')
-      .delete()
-      .eq('original_name', original_name)
-
-    if (error) {
-      console.error('[admin/presets] DELETE error:', error.message)
-      return res.status(500).json({ error: error.message })
-    }
-
+    const { error } = await table.delete().eq('original_name', original_name)
+    if (error) throw new Error(error.message)
     return res.status(200).json({ ok: true })
   }
-
-  return res.status(405).json({ error: 'Method not allowed' })
+  const display_name = text(req.body?.display_name)
+  if (!display_name) return res.status(400).json({ error: 'Missing display_name' })
+  const { error } = await table.upsert(
+    { original_name, display_name, updated_at: new Date().toISOString(), updated_by: admin.user.id },
+    { onConflict: 'original_name' },
+  )
+  if (error) throw new Error(error.message)
+  return res.status(200).json({ ok: true })
 }

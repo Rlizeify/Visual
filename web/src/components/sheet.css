@@ -1,0 +1,60 @@
+/* The one pop-up: a bottom sheet on phones (swipe down to close), a
+   centered dialog from tablet up. Markup in Sheet.tsx. */
+
+.sheet {
+  position: fixed; inset: 0; z-index: var(--z-modal);
+  display: flex; align-items: flex-end; justify-content: center;
+  overscroll-behavior: contain;
+}
+/* Scrim fades with the drag (--sheet-dim, set by useSwipeToDismiss). */
+.sheet::before {
+  content: ''; position: absolute; inset: 0; background: var(--scrim);
+  opacity: var(--sheet-dim, 1); transition: opacity 200ms ease-out;
+}
+.sheet.is-dragging::before { transition: none; }
+.sheet__panel {
+  width: min(100%, 560px); max-height: 85dvh;
+  display: flex; flex-direction: column; gap: var(--space-3);
+  background: var(--surface-1); border: 1px solid var(--border); border-bottom: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-3);
+  padding: 0 var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+  outline: none; position: relative; will-change: transform;
+}
+/* For tables and charts. */
+.sheet--wide .sheet__panel { width: min(100%, 62rem); }
+/* Fills the gap under the sheet while it is pulled up (damped give). */
+.sheet__panel::after {
+  content: ''; position: absolute; left: -1px; right: -1px; top: 100%; height: calc(var(--space-6) * 2);
+  background: var(--surface-1); border: 1px solid var(--border); border-top: 0; border-bottom: 0;
+}
+/* Grabber + header: the drag zone. */
+.sheet__drag {
+  display: flex; flex-direction: column; gap: var(--space-2);
+  margin: 0 calc(var(--space-4) * -1); padding: var(--space-2) var(--space-4) 0;
+  touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
+}
+.sheet.is-dragging .sheet__drag { cursor: grabbing; }
+.sheet__grabber {
+  align-self: center; width: 36px; height: 5px; border-radius: var(--radius-pill);
+  background: var(--gray-500);
+}
+.sheet__head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
+.sheet__titles { min-width: 0; }
+.sheet__title { font-size: var(--text-xl); font-weight: 600; }
+.sheet__body {
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  display: flex; flex-direction: column; gap: var(--space-4); min-height: 0;
+}
+.sheet__group { display: flex; flex-direction: column; gap: var(--space-2); }
+.sheet__group-title { font-size: var(--text-label); text-transform: var(--caps); letter-spacing: calc(0.08em * var(--track)); color: var(--text-muted); }
+@media (min-width: 768px) {
+  .sheet { align-items: center; padding: var(--space-5); }
+  .sheet__panel { border-bottom: 1px solid var(--border); border-radius: var(--radius-lg); }
+  .sheet__panel::after { display: none; }
+}
+
+/* ---- Calisthenics (teal --skill: a different kind of work) -------- */
+.gym-skill { border-color: color-mix(in srgb, var(--skill) 55%, transparent); background: color-mix(in srgb, var(--skill) 8%, var(--surface-1)); }
+
+.sheet__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+.sheet__actions > .is-start { margin-right: auto; }

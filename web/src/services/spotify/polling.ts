@@ -1,4 +1,4 @@
-import { getValidAccessToken, refreshToken } from './tokens'
+import { getValidAccessToken, isUnlinked, refreshToken } from './tokens'
 import type { MusicData } from './types'
 
 const defaultMusicData: MusicData = {
@@ -43,27 +43,23 @@ function fetchPlayer(token: string): Promise<Response> {
 }
 
 export async function pollPlaybackState(): Promise<void> {
-  // Proactive refresh: getValidAccessToken refreshes when the token is
-  // within 60s of expiry. Returns null on terminal refresh failure —
-  // notifyRefreshInvalid will already have fired so the banner mounts;
-  // we stop the poll loop so we don't churn 5s/cycle against a dead link.
-  const token = await getValidAccessToken()
-  if (!token) {
-    halt()
-    return
-  }
-
   try {
+    // No token: either the link is gone (stop) or Spotify had a hiccup
+    // (keep the loop and try again on the next tick).
+    const token = await getValidAccessToken()
+    if (!token) {
+      if (isUnlinked()) halt()
+      return
+    }
     let response = await fetchPlayer(token)
 
     // 401 after a "valid" token means it went stale between the check
     // and the fetch (clock skew, server-side revocation). One refresh
-    // + retry, then give up.
+    // + retry; the next tick tries again unless the link is gone.
     if (response.status === 401) {
       const fresh = await refreshToken()
-      if (!fresh) { halt(); return }
+      if (!fresh) { if (isUnlinked()) halt(); return }
       response = await fetchPlayer(fresh)
-      if (response.status === 401) { halt(); return }
     }
 
     if (response.status === 204) {

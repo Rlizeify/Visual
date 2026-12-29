@@ -14,3 +14,14 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     detectSessionInUrl: true,
   },
 })
+
+/** Signs out, even offline: Supabase keeps the session when its server
+ *  can't be reached, so then the stored copy is dropped by hand. */
+export async function signOutHere(): Promise<void> {
+  const timeout = new Promise<{ error: unknown }>(r => setTimeout(r, 4000, { error: 'timeout' }))
+  const { error } = await Promise.race([supabase.auth.signOut(), timeout]).catch(e => ({ error: e }))
+  if (!error) return
+  try {
+    for (const k of Object.keys(localStorage)) if (/^sb-.*-auth-token/.test(k)) localStorage.removeItem(k)
+  } catch { /* private mode */ }
+}

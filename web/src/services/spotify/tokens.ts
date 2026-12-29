@@ -1,16 +1,15 @@
-// Thin adapter over tokenStore. Preserves the existing import surface
-// (`getAccessToken`, `isAuthenticated`, `hasRefreshToken`, `refreshToken`,
-// `clearAuth`) so call sites in player.ts / polling.ts / session.ts /
-// App.tsx don't need to change.
+// Spotify access tokens: hands out a valid one, refreshing as needed.
+// Storage is tokenStore.ts.
 
 import { CLIENT_ID } from './auth'
 import {
   clearLocal,
   disconnect,
-  getAccessToken as memGetAccessToken,
+  getAccessToken,
   getExpiresAtMs,
   getRefreshToken,
   notifyRefreshInvalid,
+  reloadRefreshToken,
   updateAccess,
 } from './tokenStore'
 
@@ -20,49 +19,58 @@ import {
 // refreshes on every call.
 const REFRESH_SKEW_MS = 60_000
 
-export function getAccessToken(): string | null {
-  return memGetAccessToken()
-}
-
 // Dedup concurrent refreshes — polling, player actions, and seek can
 // all hit the same expiry window at once. Without this, we'd race
 // multiple refresh requests and the second one might find the
 // refresh_token already rotated.
 let inFlightRefresh: Promise<string | null> | null = null
 
-export async function refreshToken(): Promise<string | null> {
-  if (inFlightRefresh) return inFlightRefresh
-  inFlightRefresh = (async () => {
-    const stored = getRefreshToken()
-    if (!stored) return null
-
-    const response = await fetch('https://accounts.spotify.com/api/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        client_id: CLIENT_ID,
-        grant_type: 'refresh_token',
-        refresh_token: stored,
-      }),
-    })
-
-    if (!response.ok) {
-      // 400 invalid_grant / 401 = refresh_token revoked (user changed
-      // Spotify password, revoked access, etc.). Tear down the link.
-      if (response.status === 400 || response.status === 401) {
-        notifyRefreshInvalid()
-      }
-      return null
-    }
-
-    const data = await response.json()
-    if (!data.access_token || typeof data.expires_in !== 'number') return null
-
-    const expiresAt = new Date(Date.now() + data.expires_in * 1000).toISOString()
-    updateAccess(data.access_token, expiresAt, data.refresh_token)
-    return data.access_token as string
-  })().finally(() => { inFlightRefresh = null })
+/** A fresh access token, or null: either the link is gone (isUnlinked) or
+ *  Spotify couldn't be reached and it is worth trying again. */
+export function refreshToken(): Promise<string | null> {
+  inFlightRefresh ??= refresh().finally(() => { inFlightRefresh = null })
   return inFlightRefresh
+}
+
+async function refresh(): Promise<string | null> {
+  const stored = getRefreshToken()
+  if (!stored) return null
+  const res = await requestToken(stored)
+  if (res.ok) return accept(res)
+  // 400 / 401: this refresh token is no longer valid. Anything else is an outage.
+  if (res.status !== 400 && res.status !== 401) return null
+
+  // Another device may have refreshed since, which replaces the token.
+  // Only when the saved one fails too is the link really gone.
+  const newer = await reloadRefreshToken()
+  if (newer.error) return null
+  if (newer.token && newer.token !== stored) {
+    const retry = await requestToken(newer.token)
+    if (retry.ok) return accept(retry)
+    if (retry.status !== 400 && retry.status !== 401) return null
+  }
+  notifyRefreshInvalid()
+  return null
+}
+
+function requestToken(refresh_token: string): Promise<Response> {
+  return fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: CLIENT_ID, grant_type: 'refresh_token', refresh_token }),
+  })
+}
+
+async function accept(res: Response): Promise<string | null> {
+  const data = await res.json()
+  if (!data.access_token || typeof data.expires_in !== 'number') return null
+  updateAccess(data.access_token, new Date(Date.now() + data.expires_in * 1000).toISOString(), data.refresh_token)
+  return data.access_token as string
+}
+
+/** No Spotify account linked (any more). */
+export function isUnlinked(): boolean {
+  return getRefreshToken() === null
 }
 
 /**
@@ -72,7 +80,7 @@ export async function refreshToken(): Promise<string | null> {
  * have fired in the latter case).
  */
 export async function getValidAccessToken(): Promise<string | null> {
-  const token = memGetAccessToken()
+  const token = getAccessToken()
   const expiresAt = getExpiresAtMs()
   if (!token) return null
   if (expiresAt != null && expiresAt - Date.now() > REFRESH_SKEW_MS) {

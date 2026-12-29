@@ -6,8 +6,6 @@
 .rank-c4 { --tier: var(--tier-4); } .rank-c5 { --tier: var(--tier-5); }
 .rank-c6 { --tier: var(--tier-6); } .rank-c7 { --tier: var(--tier-7); }
 
-.gym-pr__aim, .gym-pr__warm, .gym-pr__note, .gym-pr__go, .gym-road, .rank-hero__line, .rank-row__head, .rank-badges__name,
-.rank-road summary, .rank-about summary, .gym-moment__story { font-family: var(--font-display); }
 
 /* ---- Overall: emblem in front, him behind --------------------------- */
 .rank-hero { position: relative; display: grid; justify-items: center; text-align: center; width: min(100%, 460px); margin-inline: auto; }

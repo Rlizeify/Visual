@@ -278,7 +278,11 @@ export default function LineChart({ dots = [], line = [], band = [], readout, yL
     if (g.current.raf) cancelAnimationFrame(g.current.raf)
   }, [])
 
-  if (dates.length === 0) return <div ref={boxRef} className="gym-empty-chart faint">No points in this range.</div>
+  // Zoomed into a gap: keep the chart, or a finger that is still down would
+  // lose its listeners and the gesture could never end.
+  const empty = dates.length === 0
+  if (empty && !zoom) return <div ref={boxRef} className="gym-empty-chart faint">No points in this range.</div>
+  if (!ys.length) ys.push(0, 1)
 
   let y0 = Math.min(...ys), y1 = Math.max(...ys)
   const pad = (y1 - y0) * 0.08 || 1
@@ -307,13 +311,12 @@ export default function LineChart({ dots = [], line = [], band = [], readout, yL
   const thisYear = new Date().getFullYear()
   const spanYears = (x1 - x0) > 300
 
-  const active = sel && dates.includes(sel) ? sel : dates[dates.length - 1]
-  const ax = sx(dayNum(active))
+  const active = sel && dates.includes(sel) ? sel : dates.at(-1)
   const r = dots.length > 120 && (x1 - x0) > 120 ? 1.6 : 2.6
 
   return (
     <div className={`gym-chart${zoom ? ' gym-chart--zoom' : ''}`} ref={boxRef}>
-      <div className="gym-chart__readout" aria-live="polite">{readout(active)}</div>
+      <div className="gym-chart__readout" aria-live="polite">{active ? readout(active) : <span className="faint">Nothing logged in this range.</span>}</div>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
@@ -332,7 +335,7 @@ export default function LineChart({ dots = [], line = [], band = [], readout, yL
             <rect x={PAD.l - r} y={0} width={plotW + 2 * r} height={H - PAD.b + r} />
           </clipPath>
         </defs>
-        {yTicks.map(t => (
+        {!empty && yTicks.map(t => (
           <g key={t}>
             <line x1={PAD.l} x2={W - PAD.r} y1={sy(t)} y2={sy(t)} className="gym-chart__grid" />
             <text x={PAD.l - 6} y={sy(t) + 4} textAnchor="end" className="gym-chart__tick">{yLabel(t, yStep)}</text>
@@ -354,7 +357,7 @@ export default function LineChart({ dots = [], line = [], band = [], readout, yL
           ))}
           {segments.map(s => s.length > 1 && <path key={s[0].d} d={path(s)} className="gym-chart__line" />)}
         </g>
-        <line x1={ax} x2={ax} y1={PAD.t} y2={H - PAD.b} className="gym-chart__cursor" />
+        {active && <line x1={sx(dayNum(active))} x2={sx(dayNum(active))} y1={PAD.t} y2={H - PAD.b} className="gym-chart__cursor" />}
       </svg>
     </div>
   )

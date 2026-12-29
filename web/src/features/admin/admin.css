@@ -1,5 +1,5 @@
 .admin__head { display: grid; gap: var(--space-1); padding-block: var(--space-6) var(--space-4); }
-.admin__title { font-family: var(--font-display); font-size: var(--text-2xl); letter-spacing: calc(0.04em * var(--track)); text-transform: var(--caps); }
+.admin__title { font-size: var(--text-2xl); letter-spacing: calc(0.04em * var(--track)); text-transform: var(--caps); }
 .admin__who { font-size: var(--text-sm); }
 
 .admin__tabs {
@@ -7,7 +7,6 @@
   border-bottom: 1px solid var(--border); margin-bottom: var(--space-4);
 }
 .admin__tab {
-  font-family: var(--font-display);
   min-height: var(--tap); padding: 0 var(--space-4); flex-shrink: 0;
   color: var(--text-secondary); font-size: var(--text-label); letter-spacing: calc(var(--tracking-caps) * var(--track));
   border-bottom: 2px solid transparent; margin-bottom: -1px;
@@ -16,9 +15,22 @@
 .admin__tab[aria-selected='true'] { color: var(--text-primary); border-bottom-color: var(--accent); }
 
 .admin__body { min-width: 0; }
-/* Admin sections render wide tables: scroll inside the card, never the page. */
-.admin__body table { min-width: 40rem; }
-.admin__body > * { max-width: 100%; }
+
+.admin-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.admin-toolbar .input { flex: 1 1 220px; width: auto; }
+
+/* Wide tables scroll inside the card, never the page. */
+.admin-table { min-width: 40rem; }
+.admin-table th, .admin-table td { overflow-wrap: normal; }
+.admin-table th { white-space: nowrap; }
+.admin-table th button { min-height: var(--tap); letter-spacing: inherit; text-transform: inherit; }
+.admin-table th button:hover, .admin-table th[aria-sort] { color: var(--accent-text); }
+.admin-table .is-clickable { cursor: pointer; }
+.admin-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.admin-id { font-size: var(--text-sm); }
+.admin-access { border: 0; }
+.admin-access label { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); cursor: pointer; }
+.admin-access input { width: 20px; height: 20px; accent-color: var(--accent); }
 
 .admin-accent { display: inline-flex; align-items: center; gap: var(--space-2); }
 .accent-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }

@@ -218,8 +218,20 @@ export async function disconnect(): Promise<void> {
   currentUserId = null
 }
 
+/** The refresh token saved on the account, taken into memory. */
+export async function reloadRefreshToken(): Promise<{ token: string | null; error: boolean }> {
+  const userId = await resolveUserId()
+  if (!userId) return { token: null, error: true }
+  const { data, error } = await supabase.from('spotify_tokens')
+    .select('access_token, refresh_token, expires_at, scope').eq('user_id', userId).maybeSingle()
+  if (error) return { token: null, error: true }
+  if (data) mem = data as SpotifyTokens
+  return { token: data?.refresh_token ?? null, error: false }
+}
+
 /** Called when refresh_token is rejected by Spotify (revoked or invalid). */
 export function notifyRefreshInvalid(): void {
+  mem = null
   emit({ kind: 'refresh_invalid' })
   void disconnect()
 }

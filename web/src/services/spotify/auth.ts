@@ -72,7 +72,7 @@ export type CallbackErrorReason =
   | 'network'              // fetch threw (offline, DNS, TLS)
 
 type CallbackResult =
-  | { kind: 'ok'; token: string }
+  | { kind: 'ok' }
   | { kind: 'error'; reason: CallbackErrorReason }
 
 export async function handleCallback(): Promise<CallbackResult> {
@@ -137,7 +137,7 @@ export async function handleCallback(): Promise<CallbackResult> {
       scope: typeof data.scope === 'string' ? data.scope : null,
     })
     sessionStorage.removeItem('code_verifier')
-    return { kind: 'ok', token: data.access_token }
+    return { kind: 'ok' }
   }
   return { kind: 'error', reason: 'token_exchange_failed' }
 }

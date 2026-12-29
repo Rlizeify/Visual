@@ -8,10 +8,11 @@ import { useProfile } from '../../context/ProfileContext'
 import { lacksFeature, type RouteEntry } from '../routes'
 import { useSongUnlockFor } from '../songUnlock'
 import LoadingScreen from '../../components/LoadingScreen'
+import Notice from '../../components/Notice'
 
 export default function Gate({ route, children }: { route: RouteEntry; children: ReactNode }) {
   const { user, loading } = useAuth()
-  const { profile, features } = useProfile()
+  const { profile, features, failed, retry } = useProfile()
   const songUnlock = useSongUnlockFor(user?.id)
   // Song-unlocked pages stay open after the song ends.
   const opened = useRef(false)
@@ -28,7 +29,14 @@ export default function Gate({ route, children }: { route: RouteEntry; children:
     return <Navigate to={`/login?next=${next}`} replace />
   }
   if (route.requiresRole || route.feature) {
-    if (!profile || profile.id !== user.id) return <LoadingScreen label="Checking access" />
+    if (!profile && failed) {
+      return (
+        <Notice title="Couldn't load your account" actions={<button type="button" className="btn btn--primary" onClick={retry}>Try again</button>}>
+          Check your connection. Nothing on this device was lost.
+        </Notice>
+      )
+    }
+    if (!profile) return <LoadingScreen label="Checking access" />
     if (route.requiresRole === 'admin' && !profile.is_admin) return <Denied title="Admins only" />
     if (lacksFeature(route, { signedIn: true, isAdmin: !!profile.is_admin, features })) {
       // Hidden pages stay hidden: no "no access" screen that confirms they exist.
@@ -45,13 +53,5 @@ export default function Gate({ route, children }: { route: RouteEntry; children:
 }
 
 function Denied({ title }: { title: string }) {
-  return (
-    <main className="page">
-      <div className="container container--narrow stack gate-denied">
-        <p className="eyebrow">Restricted</p>
-        <h1>{title}</h1>
-        <p className="muted">This account doesn&apos;t have access to this page. Ask an admin to grant it.</p>
-      </div>
-    </main>
-  )
+  return <Notice eyebrow="Restricted" title={title}>This account doesn&apos;t have access to this page. Ask an admin to grant it.</Notice>
 }

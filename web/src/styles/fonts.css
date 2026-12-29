@@ -1,23 +1,9 @@
-/* IBM Plex Sans (body) + a display font: PirataOne (gothic, default) or
- * HitmarkerText. tokens.css --font-display picks; app/font.ts stores it.
+/* The two site fonts: MheuGothic (default) and HitmarkerText. tokens.css
+ * --font picks one; app/theme.ts stores the choice.
  *
- * font-display: swap so text is never invisible. The "Fallback" faces
- * are local system fonts reshaped to the webfont's metrics (measured
- * with fontTools against a sample string), so the swap doesn't shift
- * layout. */
-
-@import '@fontsource/ibm-plex-sans/latin-400.css';
-@import '@fontsource/ibm-plex-sans/latin-500.css';
-@import '@fontsource/ibm-plex-sans/latin-600.css';
-
-@font-face {
-  font-family: 'Plex Fallback';
-  src: local('Arial'), local('Helvetica Neue'), local('Helvetica');
-  size-adjust: 100.5%;
-  ascent-override: 102%;
-  descent-override: 27.4%;
-  line-gap-override: 0%;
-}
+ * font-display: swap so text is never invisible. The "Fallback" faces are
+ * local system fonts reshaped to the webfont's metrics, so the swap
+ * doesn't shift layout. */
 
 @font-face {
   font-family: 'Hitmarker Fallback';
@@ -52,12 +38,12 @@
   font-display: swap;
 }
 
-/* Pirata One (SIL OFL, public/fonts/PirataOne/OFL.txt). One weight, small
- * on its body: size-adjust brings it level with the other two, so no rule
- * needs its own gothic size. */
+/* Pirata One with a plain zero (SIL OFL, public/fonts/MheuGothic/OFL.txt).
+ * One weight, small on its body: size-adjust brings it level with
+ * Hitmarker, so no rule needs its own gothic size. */
 @font-face {
-  font-family: 'PirataOne';
-  src: url('/fonts/PirataOne/PirataOne-Regular.woff2') format('woff2');
+  font-family: 'MheuGothic';
+  src: url('/fonts/MheuGothic/MheuGothic-Regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;

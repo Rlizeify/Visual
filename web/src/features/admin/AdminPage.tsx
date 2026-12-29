@@ -1,18 +1,16 @@
 // /admin — mounted once, behind the registry's requiresRole: 'admin'.
-// Sections come from features/admin/sections.ts; add admin features
-// there, not here.
+// Tabs come from sections.ts; add admin features there, not here.
 
 import { Suspense, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
-import { sectionsFor } from '../../features/admin/sections'
+import { ADMIN_SECTIONS } from './sections'
 import './admin.css'
 
 export default function AdminPage() {
   const { user } = useAuth()
-  const sections = sectionsFor(user?.email)
-  const [tab, setTab] = useState<string>(sections[0]?.id ?? '')
-  const active = sections.find(s => s.id === tab) ?? sections[0]
-  const ActiveSection = active?.component
+  const [tab, setTab] = useState(ADMIN_SECTIONS[0].id)
+  const active = ADMIN_SECTIONS.find(s => s.id === tab) ?? ADMIN_SECTIONS[0]
+  const ActiveSection = active.component
 
   return (
     <main className="page admin">
@@ -24,8 +22,8 @@ export default function AdminPage() {
         </header>
 
         <nav className="admin__tabs" role="tablist" aria-label="Admin sections">
-          {sections.map(s => (
-            <button key={s.id} type="button" role="tab" aria-selected={s.id === active?.id}
+          {ADMIN_SECTIONS.map(s => (
+            <button key={s.id} type="button" role="tab" aria-selected={s.id === active.id}
               className="admin__tab" onClick={() => setTab(s.id)}>
               {s.label}
             </button>
@@ -34,7 +32,7 @@ export default function AdminPage() {
 
         <section className="admin__body card" role="tabpanel">
           <Suspense fallback={<p className="faint">Loading…</p>}>
-            {ActiveSection && <ActiveSection />}
+            <ActiveSection />
           </Suspense>
         </section>
       </div>

@@ -8,8 +8,7 @@ import { useProfile } from '../../context/ProfileContext'
 import { supabase } from '../../lib/supabase'
 import { clearAuth as clearSpotifyAuth, disconnectSpotify } from '../../services/spotify/tokens'
 import { setSpotifyLink, useSpotifyLink, isSpotifyLinked } from '../spotifySession'
-import AccentPicker, { SignalPicker } from './AccentPicker'
-import FontPicker from './FontPicker'
+import { AccentPicker, FontPicker, SignalPicker } from './ThemePickers'
 import Avatar from './Avatar'
 
 interface Props {
@@ -18,7 +17,7 @@ interface Props {
 }
 
 export default function ProfileDropdown({ onClose, anchor }: Props) {
-  const { user } = useAuth()
+  const { user, signOut } = useAuth()
   const { profile, patchProfile } = useProfile()
   const navigate = useNavigate()
   const link = useSpotifyLink()
@@ -77,7 +76,7 @@ export default function ProfileDropdown({ onClose, anchor }: Props) {
   async function onSignOut() {
     onClose()
     clearSpotifyAuth()
-    await supabase.auth.signOut()
+    await signOut()
     navigate('/', { replace: true })
   }
 

@@ -114,7 +114,6 @@ export default function Amor() {
           <div style={{
             textAlign: 'center',
             marginTop: 16,
-            fontFamily: 'var(--ac-font-mono)',
             fontSize: 9,
             letterSpacing: '0.30em',
             color: 'var(--ac-phosphor-dim)',
@@ -127,7 +126,6 @@ export default function Amor() {
         <div className="obs-amor-text">
           {state.status === 'loading' ? (
             <p style={{
-              fontFamily: 'var(--ac-font-mono)',
               fontSize: 11,
               letterSpacing: '0.25em',
               color: 'var(--ac-phosphor-dim)',
@@ -139,7 +137,6 @@ export default function Amor() {
 
           {state.status === 'error' ? (
             <p style={{
-              fontFamily: 'var(--ac-font-mono)',
               fontSize: 11,
               letterSpacing: '0.25em',
               color: 'var(--ac-phosphor-dim)',

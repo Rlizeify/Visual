@@ -9,30 +9,29 @@
 //   POST ?action=set-password - force-set password (super admin only)
 
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { requireAdmin, logAudit, methodNotAllowed } from '../../_admin.js'
+import { requireAdmin, logAudit, type AdminContext } from '../../_admin.js'
+import { anon } from '../../_db.js'
+import { methodNotAllowed } from '../../_http.js'
 import { FEATURES, isFeatureKey } from '../../../src/lib/features.js'
 import { passwordProblems, isBreachedPassword } from '../../../src/lib/password.js'
 
+const SITE_URL = 'https://mheu.lol'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-async function handleResetPassword(req: VercelRequest, res: VercelResponse, ctx: Awaited<ReturnType<typeof requireAdmin>>) {
-  if (!ctx) return
-
+async function handleResetPassword(req: VercelRequest, res: VercelResponse, ctx: AdminContext) {
   const { email } = (req.body ?? {}) as { email?: string }
   if (!email || typeof email !== 'string') {
-    return res.status(400).json({ error: 'missing email' })
+    return res.status(400).json({ error: 'Missing email' })
   }
 
-  const { data, error } = await ctx.supabase.auth.admin.generateLink({
-    type: 'recovery',
-    email,
-  })
-  if (error) return res.status(500).json({ error: error.message })
+  // Sends the email; the link opens /reset-password signed in.
+  const { error } = await anon().auth.resetPasswordForEmail(email, { redirectTo: `${SITE_URL}/reset-password` })
+  if (error) return res.status(502).json({ error: `Couldn't send the email: ${error.message}` })
 
   await logAudit(ctx, {
     action: 'reset_password',
     target_type: 'auth.user',
-    target_id: data?.user?.id ?? null,
+    target_id: null,
     before: null,
     after: { email },
   })
@@ -40,11 +39,9 @@ async function handleResetPassword(req: VercelRequest, res: VercelResponse, ctx:
   return res.status(200).json({ ok: true })
 }
 
-async function handleSetPassword(req: VercelRequest, res: VercelResponse, ctx: Awaited<ReturnType<typeof requireAdmin>>) {
-  if (!ctx) return
-
+async function handleSetPassword(req: VercelRequest, res: VercelResponse, ctx: AdminContext) {
   if (!ctx.isSuperAdmin) {
-    return res.status(403).json({ error: 'super admin only' })
+    return res.status(403).json({ error: 'Only a super admin can set a password' })
   }
 
   const { user_id, new_password } = (req.body ?? {}) as { user_id?: string; new_password?: string }
@@ -56,15 +53,15 @@ async function handleSetPassword(req: VercelRequest, res: VercelResponse, ctx: A
   }
   const { data: target } = await ctx.supabase.auth.admin.getUserById(user_id)
   const problems = passwordProblems(new_password, [target?.user?.email])
-  if (problems.length) return res.status(400).json({ error: `weak password: ${problems.join('; ')}` })
+  if (problems.length) return res.status(400).json({ error: `Weak password: ${problems.join('; ')}` })
   if (await isBreachedPassword(new_password)) {
-    return res.status(400).json({ error: 'this password appears in a known data breach — pick another' })
+    return res.status(400).json({ error: 'This password appears in a known data breach. Pick another.' })
   }
 
   const { data, error } = await ctx.supabase.auth.admin.updateUserById(user_id, {
     password: new_password,
   })
-  if (error) return res.status(500).json({ error: error.message })
+  if (error) throw new Error(error.message)
 
   await logAudit(ctx, {
     action: 'force_set_password',
@@ -120,11 +117,11 @@ export async function handler(req: VercelRequest, res: VercelResponse) {
       if ('is_admin' in patch && !ctx.isSuperAdmin) {
         const { data: cur } = await ctx.supabase.from('profiles').select('is_admin').eq('id', id).maybeSingle()
         if ((cur?.is_admin ?? false) !== patch.is_admin) {
-          return res.status(403).json({ error: 'only a super admin can change admin access' })
+          return res.status(403).json({ error: 'Only a super admin can change admin access' })
         }
       }
       if (patch.is_admin === false && id === ctx.user.id) {
-        return res.status(400).json({ error: 'you cannot remove your own admin access' })
+        return res.status(400).json({ error: "You can't remove your own admin access" })
       }
 
       const { data: before, error: beforeErr } = await ctx.supabase
@@ -132,7 +129,7 @@ export async function handler(req: VercelRequest, res: VercelResponse) {
         .select('id, username, display_name, is_admin')
         .eq('id', id)
         .maybeSingle()
-      if (beforeErr) return res.status(500).json({ error: beforeErr.message })
+      if (beforeErr) throw new Error(beforeErr.message)
 
       // If profile doesn't exist, create it first (user may exist in auth.users but not profiles)
       let after = before
@@ -144,7 +141,7 @@ export async function handler(req: VercelRequest, res: VercelResponse) {
           .insert({ id, ...patch })
           .select('id, username, display_name, is_admin')
           .single()
-        if (insertErr) return res.status(500).json({ error: insertErr.message })
+        if (insertErr) throw new Error(insertErr.message)
         after = inserted
       } else {
         const { data: updated, error: updateErr } = await ctx.supabase
@@ -153,7 +150,7 @@ export async function handler(req: VercelRequest, res: VercelResponse) {
           .eq('id', id)
           .select('id, username, display_name, is_admin')
           .single()
-        if (updateErr) return res.status(500).json({ error: updateErr.message })
+        if (updateErr) throw new Error(updateErr.message)
         after = updated
       }
 
@@ -171,19 +168,19 @@ export async function handler(req: VercelRequest, res: VercelResponse) {
       if (features) {
         const { data: current, error: curErr } = await ctx.supabase
           .from('feature_access').select('feature').eq('user_id', id)
-        if (curErr) return res.status(500).json({ error: curErr.message })
+        if (curErr) throw new Error(curErr.message)
         const had = (current ?? []).map(r => r.feature as string)
         const add = features.filter(f => !had.includes(f))
         const remove = had.filter(f => !features!.includes(f))
         if (add.length) {
           const { error } = await ctx.supabase.from('feature_access')
             .insert(add.map(feature => ({ user_id: id, feature, granted_by: ctx.user.id })))
-          if (error) return res.status(500).json({ error: error.message })
+          if (error) throw new Error(error.message)
         }
         if (remove.length) {
           const { error } = await ctx.supabase.from('feature_access')
             .delete().eq('user_id', id).in('feature', remove)
-          if (error) return res.status(500).json({ error: error.message })
+          if (error) throw new Error(error.message)
         }
         if (add.length || remove.length) {
           await logAudit(ctx, {
@@ -206,6 +203,10 @@ export async function handler(req: VercelRequest, res: VercelResponse) {
         .select('id, username, display_name, is_admin, created_at')
         .eq('id', id)
         .maybeSingle()
+      if (id === ctx.user.id) return res.status(400).json({ error: "You can't delete your own account here" })
+      if (profileBefore?.is_admin && !ctx.isSuperAdmin) {
+        return res.status(403).json({ error: 'Only a super admin can delete an admin' })
+      }
       const { data: userData } = await ctx.supabase.auth.admin.getUserById(id)
       const before = {
         profile: profileBefore,
@@ -215,7 +216,7 @@ export async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       const { error: deleteErr } = await ctx.supabase.auth.admin.deleteUser(id)
-      if (deleteErr) return res.status(500).json({ error: deleteErr.message })
+      if (deleteErr) throw new Error(deleteErr.message)
 
       await logAudit(ctx, {
         action: 'delete_user',
@@ -238,20 +239,20 @@ export async function handler(req: VercelRequest, res: VercelResponse) {
     page: 1,
     perPage: 200,
   })
-  if (usersErr) return res.status(500).json({ error: usersErr.message })
+  if (usersErr) throw new Error(usersErr.message)
 
   const ids = usersData.users.map(u => u.id)
   const { data: profiles, error: profilesErr } = await ctx.supabase
     .from('profiles')
     .select('id, username, display_name, is_admin, accent_color, created_at')
     .in('id', ids)
-  if (profilesErr) return res.status(500).json({ error: profilesErr.message })
+  if (profilesErr) throw new Error(profilesErr.message)
 
   const { data: grants, error: grantsErr } = await ctx.supabase
     .from('feature_access')
     .select('user_id, feature')
     .in('user_id', ids)
-  if (grantsErr) return res.status(500).json({ error: grantsErr.message })
+  if (grantsErr) throw new Error(grantsErr.message)
   const featuresById = new Map<string, string[]>()
   for (const g of grants ?? []) {
     featuresById.set(g.user_id, [...(featuresById.get(g.user_id) ?? []), g.feature])
@@ -273,5 +274,5 @@ export async function handler(req: VercelRequest, res: VercelResponse) {
     }
   })
 
-  return res.status(200).json({ users: merged })
+  return res.status(200).json({ users: merged, is_super_admin: ctx.isSuperAdmin })
 }

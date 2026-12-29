@@ -1,30 +1,15 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { service } from './_db.js'
 
-// Super-admin emails (comma-separated). Used only by /api/admin/set-password
-// to gate the destructive force-set flow. Reads from env var with fallback.
-// See decisions/admin-bootstrap.md and decisions/admin-data-console.md.
+// Super admins (comma-separated emails): the only ones who can grant or
+// revoke admin, delete an admin, or force-set a password.
 const SUPER_ADMIN_EMAILS = (process.env.SUPER_ADMIN_EMAILS || 'stone.gaunce@gmail.com')
   .split(',')
   .map(e => e.trim().toLowerCase())
   .filter(Boolean)
 
-let _service: SupabaseClient | null = null
-/** Service-role client. Throws if the env is missing — callers turn that into a 500. */
-export function service(): SupabaseClient {
-  if (_service) return _service
-  const url = process.env.SUPABASE_URL
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !key) {
-    throw new Error('SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY missing — set them in Vercel env')
-  }
-  _service = createClient(url, key, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-  return _service
-}
-
-interface AdminContext {
+export interface AdminContext {
   supabase: SupabaseClient
   user: { id: string; email: string }
   isSuperAdmin: boolean
@@ -48,13 +33,7 @@ export async function requireAdmin(
   }
   const token = auth.slice(7)
 
-  let sb: SupabaseClient
-  try {
-    sb = service()
-  } catch (e) {
-    res.status(500).json({ error: (e as Error).message })
-    return null
-  }
+  const sb = service()
 
   // Validate the JWT by asking Supabase auth — also returns the user.
   const { data, error } = await sb.auth.getUser(token)
@@ -69,10 +48,7 @@ export async function requireAdmin(
     .select('is_admin')
     .eq('id', user.id)
     .maybeSingle()
-  if (profileErr) {
-    res.status(500).json({ error: profileErr.message })
-    return null
-  }
+  if (profileErr) throw new Error(profileErr.message)
   if (!profile?.is_admin) {
     res.status(403).json({ error: 'forbidden' })
     return null
@@ -113,9 +89,4 @@ export async function logAudit(
     // eslint-disable-next-line no-console
     console.error('[audit_log] failed to record:', error.message, args)
   }
-}
-
-export function methodNotAllowed(res: VercelResponse, allowed: string[]) {
-  res.setHeader('Allow', allowed.join(', '))
-  return res.status(405).json({ error: 'method not allowed' })
 }

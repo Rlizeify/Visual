@@ -34,11 +34,10 @@
   --ac-vignette: radial-gradient(ellipse at center, transparent 55%, color-mix(in srgb, var(--black) 65%, transparent) 100%);
   /* A HUD: always Hitmarker, whatever the site font (10px caps are
    * illegible in blackletter). */
-  --font-display: 'HitmarkerText', 'Hitmarker Fallback', ui-monospace, monospace;
+  --font: var(--font-hitmarker);
   --caps: uppercase;
   --track: 1;
   --text-label: var(--text-xs);
-  --ac-font-mono: var(--font-display);
   --user-accent: var(--red-500);
 }
 
@@ -50,7 +49,7 @@
   min-height: 100dvh;
   background: var(--ac-void);
   color: var(--ac-phosphor);
-  font-family: var(--ac-font-mono);
+  font-family: var(--font);
   overflow-x: hidden;
 }
 
@@ -102,7 +101,6 @@
   background: color-mix(in srgb, var(--black) 65%, transparent);
   border: 1px solid var(--ac-frame-wire);
   color: var(--ac-phosphor-dim);
-  font-family: var(--ac-font-mono);
   font-size: 9px;
   letter-spacing: 0.20em;
   text-transform: uppercase;
@@ -120,7 +118,6 @@
   align-items: baseline;
   gap: 12px;
   margin: 28px 0 14px;
-  font-family: var(--ac-font-mono);
   font-size: 11px;
   letter-spacing: 0.30em;
   text-transform: uppercase;
@@ -153,7 +150,6 @@
 
 /* Title — large monumental display. */
 .obs-title {
-  font-family: var(--ac-font-mono);
   font-size: 64px;
   font-weight: 900;
   letter-spacing: 0.20em;
@@ -163,7 +159,6 @@
   line-height: 1;
 }
 .obs-title-sub {
-  font-family: var(--ac-font-mono);
   font-size: 10px;
   letter-spacing: 0.40em;
   color: var(--ac-phosphor-dim);
@@ -173,7 +168,6 @@
 
 /* Day counter — giant numeric. */
 .obs-day {
-  font-family: var(--ac-font-mono);
   font-size: 18px;
   letter-spacing: 0.30em;
   color: var(--ac-amber);
@@ -207,7 +201,6 @@
   background-image: var(--ac-scanline-bg);
   border: 1px solid var(--ac-frame-wire);
   color: var(--ac-phosphor);
-  font-family: var(--ac-font-mono);
   text-decoration: none;
   cursor: pointer;
   transition: border-color 150ms linear, box-shadow 150ms linear, background-color 150ms linear;
@@ -253,7 +246,6 @@
   margin-top: 64px;
   padding: 20px 0 0;
   border-top: 1px solid var(--ac-frame-dim);
-  font-family: var(--ac-font-mono);
   font-size: 11px;
   font-style: italic;
   letter-spacing: 0.10em;
@@ -307,7 +299,6 @@
   border: 1px solid var(--ac-frame-wire);
   background: var(--ac-phosphor-wash);
   color: var(--ac-phosphor);
-  font-family: var(--ac-font-mono);
   font-size: 9px;
   letter-spacing: 0.20em;
   text-transform: uppercase;
@@ -327,7 +318,6 @@
   background: var(--ac-panel-dim);
   border: 1px solid var(--ac-frame-wire);
   color: var(--ac-phosphor);
-  font-family: var(--ac-font-mono);
   font-size: 12px;
   letter-spacing: 0.08em;
   padding: 8px 10px;
@@ -367,7 +357,6 @@
   border: 1px solid var(--ac-frame-dim);
   border-left: 2px solid var(--ac-frame-wire);
   margin-bottom: 6px;
-  font-family: var(--ac-font-mono);
   font-size: 12px;
 }
 .obs-entry-row:hover { border-color: var(--ac-frame-wire); }
@@ -406,7 +395,6 @@
   border-bottom: 1px solid var(--ac-frame-wire);
 }
 .obs-write-timer {
-  font-family: var(--ac-font-mono);
   font-size: 48px;
   font-weight: 900;
   letter-spacing: 0.18em;
@@ -430,7 +418,7 @@
   border: none;
   outline: none;
   color: var(--ac-phosphor-bright);
-  font-family: 'Times New Roman', Georgia, serif;
+  font-family: var(--font-serif);
   font-size: 22px;
   line-height: 1.65;
   letter-spacing: 0.01em;
@@ -479,14 +467,12 @@
   box-shadow: 0 0 28px color-mix(in srgb, var(--red-500) 40%, transparent);
 }
 .obs-tag-flash-label {
-  font-family: var(--ac-font-mono);
   font-size: 10px;
   letter-spacing: 0.40em;
   color: var(--ac-amber-bright);
   text-transform: uppercase;
 }
 .obs-tag-flash-value {
-  font-family: var(--ac-font-mono);
   font-size: 40px;
   font-weight: 900;
   letter-spacing: 0.20em;
@@ -504,7 +490,6 @@
   background: transparent;
   border: none;
   color: var(--ac-phosphor-dim);
-  font-family: var(--ac-font-mono);
   font-size: 10px;
   letter-spacing: 0.20em;
   text-transform: uppercase;
@@ -515,7 +500,6 @@
 
 /* Lift session shorthand. */
 .obs-lift-shorthand {
-  font-family: var(--ac-font-mono);
   font-size: 13px;
   letter-spacing: 0.08em;
   color: var(--ac-phosphor);
@@ -543,14 +527,14 @@
   filter: drop-shadow(0 0 24px color-mix(in srgb, var(--red-500) 25%, transparent));
 }
 .obs-amor-text {
-  font-family: 'Times New Roman', Georgia, serif;
+  font-family: var(--font-serif);
   font-size: 17px;
   line-height: 1.75;
   color: var(--ac-phosphor);
   letter-spacing: 0.01em;
 }
 .obs-amor-text h2 {
-  font-family: var(--ac-font-mono);
+  font-family: var(--font);
   font-size: 32px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -583,7 +567,6 @@
   background: transparent;
   border: 1px solid var(--ac-frame-wire);
   color: var(--ac-phosphor);
-  font-family: var(--ac-font-mono);
   font-size: 11px;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -607,7 +590,6 @@
   background: var(--ac-panel);
   border: 1px solid var(--ac-frame-wire);
   color: var(--ac-phosphor-bright);
-  font-family: var(--ac-font-mono);
   font-size: max(16px, 12px);
   padding: 6px 10px;
   border-radius: 0;

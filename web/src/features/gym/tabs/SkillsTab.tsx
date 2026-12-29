@@ -5,12 +5,12 @@
 // A List · Tree toggle (remembered) switches to the game-style tree
 // (components/SkillTree); the list view is unchanged.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { createPortal } from 'react-dom'
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import Sheet from '../../../components/Sheet'
 import { markSkill, useGym, type SkillArea, type SkillNode, type SkillTrack, type SkillsData } from '../lib/api'
 import { monthDay, shortDay } from '../lib/format'
 import { Empty, Failed, Loading, NoCoachData, Section, Updated } from '../components/TabStatus'
-import { useBodyScrollLock, useSwipeToDismiss } from '../../../lib/swipeToDismiss'
+import { useBodyScrollLock } from '../../../lib/swipeToDismiss'
 import SkillTree, { type SkillTreeHandle } from '../components/SkillTree'
 import { buildGraph, layoutTree } from '../lib/skillTree'
 import { readPref, writePref } from '../lib/weightChart'
@@ -186,19 +186,6 @@ function NodeSheet({ track, node, thisYear, links, onJump, onClose, onData }: {
 }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const overlay = useRef<HTMLDivElement>(null)
-  const panel = useRef<HTMLDivElement>(null)
-  const handle = useRef<HTMLDivElement>(null)
-  const body = useRef<HTMLDivElement>(null)
-
-  useBodyScrollLock()
-  useSwipeToDismiss({ overlayRef: overlay, panelRef: panel, handleRef: handle, scrollRef: body, enabled: !busy, onDismiss: onClose })
-  useEffect(() => { panel.current?.focus() }, [])
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [busy, onClose])
 
   async function mark(mastered: boolean) {
     setBusy(true); setErr(null)
@@ -212,60 +199,44 @@ function NodeSheet({ track, node, thisYear, links, onJump, onClose, onData }: {
   const by = node.mastered_by === 'logged' ? 'from your log' : node.mastered_by === 'marked' ? 'marked by you'
     : node.mastered_by === 'implied' ? 'a later step is done' : null
 
-  return createPortal(
-    <div ref={overlay} className="gym-sheet" onClick={() => { if (!busy) onClose() }}>
-      <div ref={panel} className="gym-sheet__panel gym-sheet--skill" role="dialog" aria-modal="true" aria-labelledby="gym-node-title"
-        tabIndex={-1} onClick={e => e.stopPropagation()}>
-        <div ref={handle} className="gym-sheet__drag">
-          <span className="gym-sheet__grabber" aria-hidden="true" />
-          <div className="gym-sheet__head">
-            <div className="gym-sheet__titles">
-              <p className="eyebrow">{track.name} · step {node.step}/{steps}</p>
-              <h2 id="gym-node-title" className="gym-sheet__title">{node.exercise}</h2>
-            </div>
-            <button type="button" className="btn btn--ghost btn--sm" onClick={onClose} disabled={busy}>Close</button>
-          </div>
-        </div>
-        <div ref={body} className="gym-sheet__body" aria-busy={busy}>
-          <dl className="gym-facts">
-            <div><dt>Status</dt><dd className={`gym-node-status is-${node.status}`}>{STATUS_LABEL[node.status] ?? node.status}</dd></div>
-            <div><dt>Goal</dt><dd className="gym-num">{node.goal ?? '–'}</dd></div>
-            <div><dt>Last</dt><dd className="gym-num">{node.last_sets
-              ? <>{node.last_sets}{node.last_date && <span className="faint"> · {shortDay(node.last_date)}</span>}</>
-              : <span className="faint">No history yet</span>}</dd></div>
-            <div><dt>Best</dt><dd className="gym-num">{node.best_sets ?? <span className="faint">–</span>}</dd></div>
-            {node.status === 'mastered' && (
-              <div><dt>Mastered</dt><dd>{node.mastered_on ? monthDay(node.mastered_on, thisYear) : '–'}{by && <span className="faint"> · {by}</span>}</dd></div>
-            )}
-          </dl>
-          {cues && <p className="muted gym-small">{cues}</p>}
-          {links && links.locked && links.missing > 0 && (
-            <p className="gym-small st-missing">Needs {links.missing} more: {links.requires.filter(r => !r.mastered).map(r => r.label).join(', ')}</p>
-          )}
-          {links && links.requires.length > 0 && <LinkList title="Requires" items={links.requires} onJump={onJump} />}
-          {links && links.unlocks.length > 0 && <LinkList title="Unlocks" items={links.unlocks} onJump={onJump} />}
-          {err && <p className="gym-err" role="alert">{err}</p>}
-          <div className="gym-actions">
-            {node.status !== 'mastered' && (
-              <button type="button" className={`btn btn--sm ${links ? 'btn--primary' : 'gym-skill-btn'}`} disabled={busy} onClick={() => mark(true)}>I can already do this</button>
-            )}
-            {node.mastered_by === 'marked' && (
-              <button type="button" className="btn btn--ghost btn--sm" disabled={busy} onClick={() => mark(false)}>Undo</button>
-            )}
-          </div>
-          {node.status !== 'mastered' && node.step > 1 && <p className="faint gym-small">Marks the earlier steps too.</p>}
-          {node.mastered_by === 'marked' && <p className="faint gym-small">Undo also clears later steps you marked.</p>}
-        </div>
+  return (
+    <Sheet title={node.exercise} eyebrow={`${track.name} · step ${node.step}/${steps}`} busy={busy} onClose={onClose}>
+      <dl className="gym-facts">
+        <div><dt>Status</dt><dd className={`gym-node-status is-${node.status}`}>{STATUS_LABEL[node.status] ?? node.status}</dd></div>
+        <div><dt>Goal</dt><dd className="gym-num">{node.goal ?? '–'}</dd></div>
+        <div><dt>Last</dt><dd className="gym-num">{node.last_sets
+          ? <>{node.last_sets}{node.last_date && <span className="faint"> · {shortDay(node.last_date)}</span>}</>
+          : <span className="faint">No history yet</span>}</dd></div>
+        <div><dt>Best</dt><dd className="gym-num">{node.best_sets ?? <span className="faint">–</span>}</dd></div>
+        {node.status === 'mastered' && (
+          <div><dt>Mastered</dt><dd>{node.mastered_on ? monthDay(node.mastered_on, thisYear) : '–'}{by && <span className="faint"> · {by}</span>}</dd></div>
+        )}
+      </dl>
+      {cues && <p className="muted gym-small">{cues}</p>}
+      {links && links.locked && links.missing > 0 && (
+        <p className="gym-small st-missing">Needs {links.missing} more: {links.requires.filter(r => !r.mastered).map(r => r.label).join(', ')}</p>
+      )}
+      {links && links.requires.length > 0 && <LinkList title="Requires" items={links.requires} onJump={onJump} />}
+      {links && links.unlocks.length > 0 && <LinkList title="Unlocks" items={links.unlocks} onJump={onJump} />}
+      {err && <p className="gym-err" role="alert">{err}</p>}
+      <div className="gym-actions">
+        {node.status !== 'mastered' && (
+          <button type="button" className={`btn btn--sm ${links ? 'btn--primary' : 'gym-skill-btn'}`} disabled={busy} onClick={() => mark(true)}>I can already do this</button>
+        )}
+        {node.mastered_by === 'marked' && (
+          <button type="button" className="btn btn--ghost btn--sm" disabled={busy} onClick={() => mark(false)}>Undo</button>
+        )}
       </div>
-    </div>,
-    document.body,
+      {node.status !== 'mastered' && node.step > 1 && <p className="faint gym-small">Marks the earlier steps too.</p>}
+      {node.mastered_by === 'marked' && <p className="faint gym-small">Undo also clears later steps you marked.</p>}
+    </Sheet>
   )
 }
 
 function LinkList({ title, items, onJump }: { title: string; items: SheetLink[]; onJump?: (id: string) => void }) {
   return (
-    <section className="gym-sheet__group">
-      <h3 className="label gym-sheet__group-title">{title}</h3>
+    <section className="sheet__group">
+      <h3 className="sheet__group-title">{title}</h3>
       <ul className="st-links">
         {items.map(i => (
           <li key={i.id}>

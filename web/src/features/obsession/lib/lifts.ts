@@ -64,10 +64,23 @@ export async function fetchSessions(userId: string, limit = 60): Promise<Obsessi
   return (data ?? []) as ObsessionLiftsSessionRow[]
 }
 
-export async function createSession(userId: string, sessionDate: string, notes?: string): Promise<ObsessionLiftsSessionRow | null> {
+/** The day's session, created the first time. Reopening the log continues it. */
+export async function openSession(userId: string, sessionDate: string): Promise<ObsessionLiftsSessionRow | null> {
+  const { data, error } = await supabase
+    .from('obsession_lifts_sessions').select('*')
+    .eq('user_id', userId).eq('session_date', sessionDate)
+    .order('created_at', { ascending: false }).limit(1).maybeSingle()
+  if (error) {
+    console.warn('[obsession] session lookup failed:', error.message)
+    return null
+  }
+  return data as ObsessionLiftsSessionRow | null ?? createSession(userId, sessionDate)
+}
+
+async function createSession(userId: string, sessionDate: string): Promise<ObsessionLiftsSessionRow | null> {
   const { data, error } = await supabase
     .from('obsession_lifts_sessions')
-    .insert({ user_id: userId, session_date: sessionDate, notes: notes ?? '' })
+    .insert({ user_id: userId, session_date: sessionDate, notes: '' })
     .select('*')
     .single()
   if (error) {

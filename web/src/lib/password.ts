@@ -41,6 +41,7 @@ export async function isBreachedPassword(pw: string): Promise<boolean> {
     const hex = Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('').toUpperCase()
     const res = await fetch(`https://api.pwnedpasswords.com/range/${hex.slice(0, 5)}`, {
       headers: { 'Add-Padding': 'true' },
+      signal: AbortSignal.timeout(5000),
     })
     if (!res.ok) return false
     const suffix = hex.slice(5)

@@ -17,6 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { addMonths, curvePoints, interpolateRate, todayISO } from '../../lib/options/index.js'
+import Sheet from '../../components/Sheet'
 import MarketBar from './components/MarketBar'
 import CandidateForm, { type FormMode } from './components/CandidateForm'
 import CandidateList from './components/CandidateList'
@@ -90,6 +91,7 @@ export default function InvestingPage() {
       .then(([cs, sc]) => {
         if (!active) return
         setCandidates(cs)
+        saved.current = sc
         setScenarios(sc)
         setDivInput(String(+(sc.div_yield * 100).toFixed(4)))
         setScenariosLoaded(true)
@@ -98,17 +100,26 @@ export default function InvestingPage() {
     return () => { active = false }
   }, [userId])
 
-  // Debounced persist of scenario settings.
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Save scenario settings shortly after an edit, or at once when leaving.
+  // Only edits: opening the page must not make an old copy look new, since
+  // the guest-to-account merge keeps whichever was saved last.
+  const saved = useRef(scenarios)
+  const flush = useRef(() => {})
+  flush.current = () => {
+    if (!scenariosLoaded || saved.current === scenarios) return
+    saved.current = scenarios
+    saveScenarios(userId, scenarios).then(() => setSaveError(null))
+      .catch(err => { saved.current = DEFAULT_SCENARIOS; setSaveError(err instanceof Error ? err.message : 'Save failed') })
+  }
   useEffect(() => {
-    if (!scenariosLoaded) return
-    if (saveTimer.current) clearTimeout(saveTimer.current)
-    saveTimer.current = setTimeout(() => {
-      saveScenarios(userId, scenarios).then(() => setSaveError(null))
-        .catch(err => setSaveError(err instanceof Error ? err.message : 'Save failed'))
-    }, 600)
-    return () => { if (saveTimer.current) clearTimeout(saveTimer.current) }
-  }, [userId, scenarios, scenariosLoaded])
+    const t = setTimeout(() => flush.current(), 600)
+    return () => clearTimeout(t)
+  }, [scenarios])
+  useEffect(() => {
+    const onHide = () => { if (document.hidden) flush.current() }
+    document.addEventListener('visibilitychange', onHide)
+    return () => { document.removeEventListener('visibilitychange', onHide); flush.current() }
+  }, [])
 
   const patchScenarios = useCallback((patch: Partial<ScenarioSettings>) => {
     setScenarios(s => ({ ...s, ...patch }))
@@ -318,28 +329,21 @@ export default function InvestingPage() {
       </div>
 
       {detail && (
-        <div className="inv-sheet-backdrop" onClick={() => setDetailId(null)}>
-          <div className="inv-sheet" role="dialog" aria-modal="true" aria-label={candidateName(detail.row)}
-            onClick={e => e.stopPropagation()}>
-            <div className="inv-panel-head">
-              <h2>{candidateName(detail.row)}</h2>
-              <button type="button" className="inv-btn ghost sm" onClick={() => setDetailId(null)}>Close</button>
-            </div>
-            <p className="inv-muted">
-              {detail.row.type} {detail.row.strike} · exp {shortDate(detail.row.expiry)} · ×{detail.row.contracts} @ {detail.row.premium}
-              {detail.option ? ` · IV ${(detail.option.iv * 100).toFixed(1)}%` : ''}
-            </p>
-            {detail.ivError ? <div className="inv-err">{detail.ivError}</div>
-              : dates.length === 0 || levels.length === 0
-                ? <p className="inv-muted inv-empty">Add scenario dates and levels.</p>
-                : (
-                  <ScenarioGrid
-                    corner="Date" rowHeads={dates.map(d => shortDate(d))}
-                    levels={levels} spot={spot} cells={detailCells} metric={metric} highlightBest={false}
-                  />
-                )}
-          </div>
-        </div>
+        <Sheet wide title={candidateName(detail.row)} onClose={() => setDetailId(null)}>
+          <p className="inv-muted">
+            {detail.row.type} {detail.row.strike} · exp {shortDate(detail.row.expiry)} · ×{detail.row.contracts} @ {detail.row.premium}
+            {detail.option ? ` · IV ${(detail.option.iv * 100).toFixed(1)}%` : ''}
+          </p>
+          {detail.ivError ? <div className="inv-err">{detail.ivError}</div>
+            : dates.length === 0 || levels.length === 0
+              ? <p className="inv-muted inv-empty">Add scenario dates and levels.</p>
+              : (
+                <ScenarioGrid
+                  corner="Date" rowHeads={dates.map(d => shortDate(d))}
+                  levels={levels} spot={spot} cells={detailCells} metric={metric} highlightBest={false}
+                />
+              )}
+        </Sheet>
       )}
     </div>
   )

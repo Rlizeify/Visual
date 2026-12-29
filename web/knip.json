@@ -1,6 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "entry": ["api/index.ts", "api/cron.ts", "e2e/*.e2e.ts"],
-  "project": ["src/**/*.{ts,tsx}", "api/**/*.ts", "e2e/**/*.ts"],
-  "ignoreDependencies": ["@fontsource/ibm-plex-sans"]
+  "project": ["src/**/*.{ts,tsx}", "api/**/*.ts", "e2e/**/*.ts"]
 }

@@ -1,3 +1,6 @@
+MHEU Gothic is Pirata One (below) with one change: the dot inside the zero is
+removed, so 10 doesn't read as 18. Renamed as the license requires.
+
 Copyright (c) 2012, Rodrigo Fuenzalida (hello@rfuenzalida.com), Nicolas Massi (www.taip.com.ar / abc.taip.com.ar / nmassi@gmail.com), with Reserved Font Name 'Pirata'
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

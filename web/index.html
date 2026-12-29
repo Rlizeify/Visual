@@ -8,9 +8,8 @@
     <meta name="description" content="MHEU — a live music visualizer and an SPX options what-if tool." />
     <title>MHEU</title>
     <script>
-      // Paint the saved accent, signal colors + font before React mounts (no
-      // flash). Mirrors ACCENTS / SIGNALS and their keys in src/app/accent.ts,
-      // and FONTS in src/app/font.ts.
+      // Paint the saved theme picks before React mounts (no flash). Mirrors
+      // src/app/themeOptions.ts; styles.test.ts checks this script against it.
       // CSP allows this script by hash (vercel.json script-src). Any edit
       // here needs a new sha256 there, or the browser blocks it.
       try {

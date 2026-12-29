@@ -1,14 +1,11 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import type { User, Session, AuthError } from '@supabase/supabase-js'
-import { supabase } from '../lib/supabase'
-// Accent application moved to ProfileContext (single source of truth
-// for the cached profiles row — U13 boot dedup).
+import type { User, AuthError } from '@supabase/supabase-js'
+import { signOutHere, supabase } from '../lib/supabase'
 
 interface AuthContextType {
   user: User | null
-  session: Session | null
   loading: boolean
-  signUp: (email: string, password: string, username?: string) => Promise<{ error: AuthError | null }>
+  signUp: (email: string, password: string, username: string) => Promise<{ error: AuthError | null }>
   signIn: (identifier: string, password: string, isUsername?: boolean) => Promise<{ error: AuthError | null }>
   signInWithSpotify: () => Promise<{ error: AuthError | null }>
   signOut: () => Promise<void>
@@ -18,65 +15,29 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
-  const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    let cancelled = false
-
-    // Get initial session. Accent paint is now driven by ProfileContext
-    // when it fetches the user's row — keeps boot to a single profiles
-    // query rather than one-per-consumer (U13).
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (cancelled) return
-      setSession(session)
-      setUser(session?.user ?? null)
+    // Fires once with the stored session (INITIAL_SESSION), then on every
+    // change. Supabase also repeats SIGNED_IN each time the tab regains
+    // focus: keep the old object then, or every effect that depends on
+    // `user` would run again mid-use.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      const next = session?.user ?? null
+      setUser(prev => (prev && next && prev.id === next.id && prev.updated_at === next.updated_at ? prev : next))
       setLoading(false)
+      // A sign-in link leaves its tokens (or a bare `#`) in the address
+      // bar. They have been read by now.
+      const { hash, pathname, search } = window.location
+      if (hash === '#' || /(access|refresh|provider)_token=/.test(hash)) window.history.replaceState(null, '', pathname + search)
     })
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setSession(session)
-        setUser(session?.user ?? null)
-        setLoading(false)
-      }
-    )
-
-    // L2 cleanup: Supabase implicit-flow callback leaves an
-    // `#access_token=...` (or bare `#`) in the URL after the library
-    // has consumed it. Rewrite the history entry so the user doesn't
-    // see auth artifacts in the address bar.
-    if (typeof window !== 'undefined' && window.location.hash) {
-      const h = window.location.hash
-      if (h === '#' || /access_token=|refresh_token=|provider_token=|expires_in=/.test(h)) {
-        const clean = window.location.pathname + window.location.search
-        window.history.replaceState(null, '', clean)
-      }
-    }
-
-    return () => {
-      cancelled = true
-      subscription.unsubscribe()
-    }
+    return () => subscription.unsubscribe()
   }, [])
 
-  const signUp = async (email: string, password: string, username?: string) => {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: username ? {
-        data: { username }
-      } : undefined
-    })
-
-    // If signup succeeded and we have a username, update the profile
-    if (!error && data.user && username) {
-      await supabase
-        .from('profiles')
-        .update({ username })
-        .eq('id', data.user.id)
-    }
-
+  const signUp = async (email: string, password: string, username: string) => {
+    // The signup trigger (handle_new_user) copies the username to the profile.
+    const { error } = await supabase.auth.signUp({ email, password, options: { data: { username } } })
     return { error }
   }
 
@@ -130,11 +91,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const signOut = async () => {
-    await supabase.auth.signOut()
+    await signOutHere()
+    setUser(null) // offline, Supabase sends no event
   }
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, signUp, signIn, signInWithSpotify, signOut }}>
+    <AuthContext.Provider value={{ user, loading, signUp, signIn, signInWithSpotify, signOut }}>
       {children}
     </AuthContext.Provider>
   )

@@ -9,8 +9,7 @@ import { navRoutes } from '../routes'
 import { useSongUnlock } from '../songUnlock'
 import { DEFAULT_FEATURES } from '../../lib/features'
 import { Icon } from '../icons'
-import AccentPicker from './AccentPicker'
-import FontPicker from './FontPicker'
+import { AccentPicker, FontPicker } from './ThemePickers'
 import Avatar from './Avatar'
 import ProfileDropdown from './ProfileDropdown'
 
@@ -55,7 +54,7 @@ export default function NavBar({ faded = false }: { faded?: boolean }) {
         </nav>
 
         <div className="nav__right">
-          {!user && <div className="nav__guest-accent"><AccentPicker compact /></div>}
+          {!user && <div className="nav__guest-accent"><AccentPicker /></div>}
           {user ? (
             <button
               ref={avatarRef}

@@ -29,7 +29,6 @@
 .inv-head { display: flex; flex-direction: column; gap: var(--space-2); }
 .inv-head h1 {
   color: var(--text-primary);
-  font-family: var(--font-display);
   font-size: var(--text-2xl);
   letter-spacing: calc(0.04em * var(--track));
   text-transform: var(--caps);
@@ -47,8 +46,6 @@
   text-transform: var(--caps);
 }
 
-/* Display font (see global.css). */
-.inv-btn, .inv-link, .inv-seg button, .inv-chip, .inv-sub, .inv-field > span, .inv-stats dt, .inv-cand-name, .inv-readout-label { font-family: var(--font-display); }
 .inv-disclaimer { font-size: var(--text-xs); color: var(--text-muted); }
 .inv-guest a { color: var(--accent-text); }
 .inv-muted { color: var(--text-muted); font-size: var(--text-xs); }
@@ -275,36 +272,10 @@
 
 /* ---------- detail sheet ---------- */
 
-.inv-sheet-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-modal);
-  background: var(--scrim);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-.inv-sheet {
-  width: 100%;
-  max-width: 62rem;
-  max-height: 88dvh;
-  overflow-y: auto;
-  background: var(--surface-1);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  padding: var(--space-4) var(--gutter) calc(var(--space-5) + env(safe-area-inset-bottom));
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  box-shadow: var(--shadow-3);
-}
-
 @media (min-width: 768px) {
   .inv-market-grid { grid-template-columns: 2fr 1fr 1fr; }
   .inv-market-grid > :first-child { grid-column: auto; }
   .inv-form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .inv-sheet-backdrop { align-items: center; padding: var(--space-5); }
-  .inv-sheet { border-radius: var(--radius-lg); }
 }
 
 /* ---------- what-if chart ---------- */
@@ -314,7 +285,6 @@
 .inv-readout-label { font-size: var(--text-sm); }
 .inv-readout-label strong { color: var(--text-primary); font-weight: 600; }
 .inv-readout-pnl {
-  font-family: var(--font-display);
   font-size: var(--text-2xl);
   line-height: 1.15;
   color: var(--text-primary);

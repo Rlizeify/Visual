@@ -17,7 +17,9 @@
 // curve forward.
 
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { service } from '../_db.js'
+import { methodNotAllowed } from '../_http.js'
 import {
   parseYahooChart,
   parseFredCsv,
@@ -35,13 +37,6 @@ const STALE_MS = 6 * 60 * 60 * 1000
 const FORCE_MIN_MS = 60 * 1000
 const FETCH_TIMEOUT_MS = 8000
 const BROWSER_UA = 'Mozilla/5.0 (compatible; mheu.lol market snapshot)'
-
-function getServiceSupabase() {
-  const url = process.env.SUPABASE_URL
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !key) throw new Error('Missing Supabase config')
-  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } })
-}
 
 // Same shape the client reads (one definition, shared with /investing).
 type MarketSnapshotRow = MarketSnapshot & { id: string }
@@ -138,62 +133,22 @@ export async function refreshMarketSnapshot(
   return { snapshot: data as MarketSnapshotRow, errors }
 }
 
-// Used only when the market_snapshot table can't be read (e.g. the
-// migration isn't applied yet): fetch live, don't persist. Cached per
-// warm instance for the same 6h window so public traffic can't hammer
-// the upstream sources.
-let liveCache: { snapshot: Omit<MarketSnapshotRow, 'id'>; at: number } | null = null
-
-async function fetchLiveSnapshot(maxAgeMs: number): Promise<{ snapshot: Omit<MarketSnapshotRow, 'id'>; errors: string[] }> {
-  if (liveCache && Date.now() - liveCache.at < maxAgeMs) return { snapshot: liveCache.snapshot, errors: [] }
-  const errors: string[] = []
-  const [spx, curve] = await Promise.all([fetchSpx(errors), fetchCurve(errors)])
-  if (!spx && !curve) throw new Error(`All market sources failed: ${errors.join('; ')}`)
-  const snapshot = {
-    as_of: spx?.quote.asOf ?? new Date().toISOString(),
-    spx_close: spx?.quote.close ?? null,
-    treasury_curve: curve?.curve ?? null,
-    curve_date: curve?.date ?? null,
-    source: `${spx?.source ?? 'none'}+${curve ? 'treasury' : 'no-curve'}`,
-    fetched_at: new Date().toISOString(),
-  }
-  liveCache = { snapshot, at: Date.now() }
-  return { snapshot, errors }
-}
-
 export async function handler(req: VercelRequest, res: VercelResponse) {
-  if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' })
+  if (req.method !== 'GET') return methodNotAllowed(res, ['GET'])
   const maxAgeMs = req.query.force === '1' ? FORCE_MIN_MS : STALE_MS
-
-  let supabase: ReturnType<typeof getServiceSupabase>
-  try {
-    supabase = getServiceSupabase()
-  } catch (err) {
-    return res.status(500).json({ error: err instanceof Error ? err.message : 'Database configuration error' })
+  const sb = service()
+  const latest = await latestSnapshot(sb)
+  if (latest && Date.now() - new Date(latest.fetched_at).getTime() <= maxAgeMs) {
+    return res.status(200).json({ snapshot: latest, refreshed: false })
   }
-
-  let latest: MarketSnapshotRow | null
   try {
-    latest = await latestSnapshot(supabase)
-  } catch (err) {
-    console.error('[market-snapshot] table read failed, serving live data unpersisted:', err instanceof Error ? err.message : err)
-    try {
-      const { snapshot, errors } = await fetchLiveSnapshot(maxAgeMs)
-      return res.status(200).json({ snapshot, refreshed: true, persisted: false, sourceErrors: errors })
-    } catch (liveErr) {
-      return res.status(502).json({ error: liveErr instanceof Error ? liveErr.message : String(liveErr) })
-    }
-  }
-
-  const stale = !latest || Date.now() - new Date(latest.fetched_at).getTime() > maxAgeMs
-  if (!stale) return res.status(200).json({ snapshot: latest, refreshed: false })
-
-  try {
-    const { snapshot, errors } = await refreshMarketSnapshot(supabase)
+    const { snapshot, errors } = await refreshMarketSnapshot(sb)
     return res.status(200).json({ snapshot, refreshed: true, sourceErrors: errors })
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
-    console.error('[market-snapshot] refresh failed:', msg)
-    return res.status(latest ? 200 : 502).json({ snapshot: latest, refreshed: false, refreshError: msg })
+    console.error('[market-snapshot] refresh failed:', err)
+    const refreshError = "Couldn't reach the market data sources"
+    return latest
+      ? res.status(200).json({ snapshot: latest, refreshed: false, refreshError })
+      : res.status(502).json({ error: refreshError })
   }
 }

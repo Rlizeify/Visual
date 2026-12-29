@@ -6,7 +6,6 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { handleCallback } from '../../services/spotify/auth'
-import { postSessionAuth } from '../../services/spotify/session'
 import { setSpotifyLink } from '../../app/spotifySession'
 import LoadingScreen from '../../components/LoadingScreen'
 
@@ -22,9 +21,8 @@ export default function SpotifyCallback() {
       navigate('/m', { replace: true })
       return
     }
-    handleCallback().then(async result => {
+    handleCallback().then(result => {
       if (result.kind === 'ok') {
-        await postSessionAuth(result.token)
         setSpotifyLink('linked')
         navigate('/m', { replace: true })
       } else {

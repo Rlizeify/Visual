@@ -1,9 +1,7 @@
-// /spotify-login — link Spotify to the signed-in account. Desktop also
-// shows a QR code so a phone can finish the consent screen.
+// /spotify-login — link Spotify to the signed-in account.
 
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { QRCodeSVG } from 'qrcode.react'
 import { buildAuthUrl, type CallbackErrorReason } from '../../services/spotify/auth'
 import { useAuth } from '../../context/AuthContext'
 import { isSpotifyLinked, useSpotifyLink } from '../../app/spotifySession'
@@ -22,11 +20,6 @@ function isErrorReason(s: string | null): s is CallbackErrorReason {
   return s !== null && Object.prototype.hasOwnProperty.call(ERROR_COPY, s)
 }
 
-// QR codes need guaranteed light-on-dark contrast for phone cameras, so
-// these two are fixed (the one sanctioned non-token pair, see AUDIT.md).
-const QR_LIGHT = '#ffffff'
-const QR_DARK = '#060608'
-
 export default function LoginPage() {
   const { user, loading } = useAuth()
   const link = useSpotifyLink()
@@ -43,7 +36,7 @@ export default function LoginPage() {
 
   return (
     <main className="page auth">
-      <div className="container spotify-link">
+      <div className="container container--narrow">
         <section className="card auth__card">
           <p className="eyebrow">Visualizer</p>
           <h1 className="auth__title">Connect Spotify</h1>
@@ -57,15 +50,6 @@ export default function LoginPage() {
             Continue with Spotify
           </button>
           <Link to="/" className="link-btn auth__alt">Not now</Link>
-        </section>
-
-        <section className="card spotify-link__qr" aria-label="Continue on your phone">
-          <div className="spotify-link__code">
-            {authUrl
-              ? <QRCodeSVG value={authUrl} size={176} bgColor={QR_LIGHT} fgColor={QR_DARK} level="M" title="Spotify sign-in QR code" />
-              : <span className="faint">Loading…</span>}
-          </div>
-          <p className="muted">Scan with your phone to finish signing in on this computer.</p>
         </section>
       </div>
     </main>

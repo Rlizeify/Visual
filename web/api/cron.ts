@@ -1,32 +1,20 @@
-// Cron dispatcher.
-//
-// Single entry point for all scheduled jobs. Vercel cron config in
-// vercel.json points at /api/cron?job=<name>; this file fans out to
-// handlers under _handlers/cron/*.
-//
-// CRON_SECRET is enforced HERE so every job shares the same gate —
-// individual handlers assume the request has already been authorized.
-// Vercel cron sends Authorization: Bearer ${CRON_SECRET} automatically.
+// Cron dispatcher: /api/cron?job=<name>, scheduled in vercel.json. Vercel
+// sends Authorization: Bearer ${CRON_SECRET}. The check lives here, so the
+// jobs can assume the request is authorized.
 
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { handler as marketSnapshotHandler } from './_handlers/cron/market-snapshot.js'
-import { handler as keepaliveHandler } from './_handlers/cron/keepalive.js'
+import { run, type Handler } from './_http.js'
+import { handler as marketSnapshot } from './_handlers/cron/market-snapshot.js'
+import { handler as keepalive } from './_handlers/cron/keepalive.js'
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const cronSecret = req.headers['authorization']
-  const expectedSecret = process.env.CRON_SECRET
-  if (process.env.NODE_ENV === 'production' && expectedSecret && cronSecret !== `Bearer ${expectedSecret}`) {
+const JOBS: Record<string, Handler> = { keepalive, 'market-snapshot': marketSnapshot }
+
+export default function handler(req: VercelRequest, res: VercelResponse) {
+  const secret = process.env.CRON_SECRET
+  if (process.env.NODE_ENV === 'production' && secret && req.headers.authorization !== `Bearer ${secret}`) {
     return res.status(401).json({ error: 'Unauthorized' })
   }
-
-  const job = req.query.job as string | undefined
-
-  switch (job) {
-    case 'keepalive':
-      return keepaliveHandler(req, res)
-    case 'market-snapshot':
-      return marketSnapshotHandler(req, res)
-    default:
-      return res.status(404).json({ error: `Unknown cron job: ${job ?? '(missing)'}` })
-  }
+  const job = String(req.query.job ?? '')
+  if (!Object.hasOwn(JOBS, job)) return res.status(404).json({ error: 'Unknown job' })
+  return run(`cron ${job}`, JOBS[job], req, res)
 }
