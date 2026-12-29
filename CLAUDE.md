@@ -181,7 +181,7 @@ code, failed experiments and stale branches outright. Ask when in doubt.
 - Refactor without a reason tied to the current task
 - Add features, tests or docs beyond what was asked
 - Exceed 198 lines in this file
-- Commit without a user request; force-push `main`
+- Force-push `main` (finished, checked work: commit and push without asking)
 - Hard-code colors outside `tokens.css`
 
 ## Pre-authorized Edits

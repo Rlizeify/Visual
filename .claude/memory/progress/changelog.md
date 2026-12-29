@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-29 — coach: pain swaps itself, other-gym history shows
+
+- The pain rule flagged every lift of a muscle and only left a note. It now
+  replaces the lift that hurt for 14 days and leaves the others alone.
+- Lifts logged only at another gym show those sets as a start weight instead
+  of "no history". SQL only (coach_026/027), no front-end change.
+
 ## 2026-12-29 — /gym PRs + ranks, site-wide font switch
 
 - Font switch (Gothic default, Hitmarker) under Accent in the profile
