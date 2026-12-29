@@ -10,10 +10,17 @@
 .gym-loading, .gym-empty { font-size: var(--text-sm); padding: var(--space-3) 0; }
 .gym-empty-chart { font-size: var(--text-sm); padding: var(--space-6) 0; text-align: center; }
 
+/* Display font (see global.css): names, tabs, tags and big numbers. */
+.gym-tabs__btn, .gym-stat__value, .gym-bodyfat__value, .gym-hero__line, .gym-lift__name, .gym-lift__aim,
+.gym-flag, .gym-strip__dow, .gym-strip__label, .gym-seg__btn, .gym-pos__label, .gym-sheet__title,
+.gym-sheet__group-title, .gym-opt__name, .gym-ex__name, .gym-node__name, .gym-skill__name, .gym-track__name, .gym-workout summary,
+.gym-measure__btn > span:first-child, .gym-filters label, .st-pill, .st-wing { font-family: var(--font-display); }
+.gym-filters .select, .gym-measure__btn .faint { font-family: var(--font-sans); }
+
 /* ---- Tab bar: bottom on phones, top row from tablet up ------------ */
 .gym-tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-nav);
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
   background: var(--surface-nav);
   border-top: 1px solid var(--border);
   padding-bottom: env(safe-area-inset-bottom);
@@ -22,7 +29,7 @@
 .gym-tabs__btn {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   min-height: 60px; min-width: 0; padding: var(--space-1);
-  color: var(--text-muted); font-size: var(--text-xs); letter-spacing: 0.02em;
+  color: var(--text-muted); font-size: var(--text-xs); letter-spacing: calc(0.02em * var(--track));
 }
 .gym-tabs__btn span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; white-space: nowrap; }
 .gym-tabs__btn.is-on { color: var(--accent-text); }
@@ -141,7 +148,7 @@
 .gym-strip__day.is-moved .gym-strip__mark { color: var(--accent-text); }
 .gym-preview { margin-top: var(--space-3); }
 .gym-preview__title { font-size: var(--text-2xl); }
-.gym-strip__dow { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.gym-strip__dow { color: var(--text-muted); text-transform: var(--caps); letter-spacing: calc(0.08em * var(--track)); }
 .gym-strip__label { color: var(--text-primary); font-size: var(--text-sm); }
 .gym-strip__mark { color: var(--warning); }
 .gym-strip__day.is-today { border-color: var(--accent-border); }
@@ -181,7 +188,7 @@
 .gym-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--space-3); }
 .gym-muscle { display: flex; flex-direction: column; gap: var(--space-2); }
 .gym-muscle__name { font-size: var(--text-lg); }
-.gym-pos__label { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: var(--space-1); }
+.gym-pos__label { font-size: var(--text-label); text-transform: var(--caps); letter-spacing: calc(0.08em * var(--track)); margin-bottom: var(--space-1); }
 .gym-pos__list { list-style: none; display: flex; flex-direction: column; gap: 2px; }
 .gym-ex { border-radius: var(--radius); }
 .gym-ex__btn {
@@ -271,7 +278,7 @@
   display: flex; flex-direction: column; gap: var(--space-4); min-height: 0;
 }
 .gym-sheet__group { display: flex; flex-direction: column; gap: var(--space-2); }
-.gym-sheet__group-title { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+.gym-sheet__group-title { font-size: var(--text-label); text-transform: var(--caps); letter-spacing: calc(0.08em * var(--track)); color: var(--text-muted); }
 .gym-sheet__list { list-style: none; display: flex; flex-direction: column; gap: var(--space-2); }
 .gym-opt {
   width: 100%; min-height: var(--tap); text-align: left;
@@ -414,7 +421,7 @@
 .st-canvas.is-far .st-node__goal { display: none; }
 .st-canvas.is-tiny .st-node__name { display: none; }
 
-.st-wing { fill: var(--text-muted); font-size: calc(13px * var(--st-inv, 1)); font-weight: 600; letter-spacing: 0.14em; }
+.st-wing { fill: var(--text-muted); font-size: calc(13px * var(--st-inv, 1)); font-weight: 600; letter-spacing: calc(0.14em * var(--track)); }
 
 .st-edge { fill: none; stroke: var(--gray-400); stroke-width: 2; stroke-linecap: round; }
 .st-edge--gate { stroke-width: 1.75; }

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { palette, mono } from './theme'
+import { palette, mono, display } from './theme'
 
 interface Props {
   search: string
@@ -36,16 +36,14 @@ export const adminButtonStyle: React.CSSProperties = {
   border: `1px solid ${palette.accent}`,
   borderRadius: 0,
   padding: '6px 12px',
-  fontFamily: mono,
-  fontSize: 11,
-  letterSpacing: '0.14em',
-  textTransform: 'uppercase',
+  ...display,
   cursor: 'pointer',
 }
 
 const styles: Record<string, React.CSSProperties> = {
   row: {
     display: 'flex',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 12,
     paddingBottom: 12,

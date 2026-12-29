@@ -26,19 +26,19 @@ interface AdminSection {
 const ADMIN_SECTIONS: readonly AdminSection[] = [
   {
     id: 'users',
-    label: 'USERS',
+    label: 'Users',
     component: lazy(() => import('../../components/admin/UsersTab')),
     requiresRole: 'admin',
   },
   {
     id: 'passwords',
-    label: 'PASSWORDS',
+    label: 'Passwords',
     component: lazy(() => import('../../components/admin/PasswordsTab')),
     requiresRole: 'admin',
   },
   {
     id: 'presets',
-    label: 'PRESETS',
+    label: 'Presets',
     component: lazy(() => import('../../components/admin/PresetsTab')),
     requiresRole: 'admin',
   },

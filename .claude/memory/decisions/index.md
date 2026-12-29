@@ -389,3 +389,9 @@ Owner wants color to carry meaning: each accent gets a positive/negative
 pair, meaning-first (warnings always warm) rather than a strict triad; user
 can override either. Site-wide via --success/--danger. Gym "done" state is
 device-only (phone at the gym is what matters; no history kept).
+
+## 2026-12-29 — Two display fonts, one rule
+Hitmarker sat next to Plex with no rule for which text got which. Now
+headings, labels, buttons, tabs, lift names and big numbers use
+`--font-display`; the rest is Plex. Gothic is the owner's default. Case and
+tracking are tokens, because blackletter is unreadable in spaced capitals.

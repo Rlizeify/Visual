@@ -31,8 +31,8 @@
   color: var(--text-primary);
   font-family: var(--font-display);
   font-size: var(--text-2xl);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.04em * var(--track));
+  text-transform: var(--caps);
 }
 .inv-head h1::after {
   content: ''; display: block; width: 3rem; height: 2px; margin-top: var(--space-2);
@@ -41,12 +41,14 @@
 
 .inv-root h2 {
   color: var(--text-primary);
-  font-size: var(--text-xs);
+  font-size: var(--text-label);
   font-weight: 600;
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
+  letter-spacing: calc(var(--tracking-caps) * var(--track));
+  text-transform: var(--caps);
 }
 
+/* Display font (see global.css). */
+.inv-btn, .inv-link, .inv-seg button, .inv-chip, .inv-sub, .inv-field > span, .inv-stats dt, .inv-cand-name, .inv-readout-label { font-family: var(--font-display); }
 .inv-disclaimer { font-size: var(--text-xs); color: var(--text-muted); }
 .inv-guest a { color: var(--accent-text); }
 .inv-muted { color: var(--text-muted); font-size: var(--text-xs); }
@@ -83,9 +85,9 @@
 }
 
 .inv-sub {
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--text-label);
+  letter-spacing: calc(0.08em * var(--track));
+  text-transform: var(--caps);
   color: var(--text-secondary);
   display: flex;
   align-items: center;
@@ -97,7 +99,7 @@
 /* ---------- fields ---------- */
 
 .inv-field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
-.inv-field > span { font-size: var(--text-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
+.inv-field > span { font-size: var(--text-label); letter-spacing: calc(0.08em * var(--track)); text-transform: var(--caps); color: var(--text-secondary); }
 
 .inv-root input:not([type='range']):not([type='checkbox']),
 .inv-root select {
@@ -141,7 +143,7 @@
   background: var(--accent-fill);
   border: 1px solid var(--accent-fill);
   border-radius: var(--radius);
-  letter-spacing: 0.02em;
+  letter-spacing: calc(0.02em * var(--track));
   transition: background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 .inv-btn:hover:not(:disabled) { background: var(--accent-fill-hover); box-shadow: var(--accent-shadow); }
@@ -165,9 +167,9 @@
   color: var(--text-secondary);
   min-height: 36px;
   padding: 0 var(--space-3);
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: var(--text-label);
+  text-transform: var(--caps);
+  letter-spacing: calc(0.06em * var(--track));
 }
 .inv-seg button:hover { color: var(--text-primary); background: var(--surface-2); }
 .inv-seg button.on { background: var(--accent-fill); color: var(--accent-on-fill); }
@@ -225,7 +227,7 @@
 }
 .inv-cand-name { color: var(--text-primary); font-size: var(--text-md); font-weight: 600; }
 .inv-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: var(--space-2) var(--space-3); }
-.inv-stats dt { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+.inv-stats dt { font-size: var(--text-label); text-transform: var(--caps); letter-spacing: calc(0.06em * var(--track)); color: var(--text-muted); }
 .inv-stats dd { font-size: var(--text-sm); color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .inv-cand-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 

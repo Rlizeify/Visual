@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import AdminTable, { type Column } from './AdminTable'
 import AdminModal from './AdminModal'
 import AdminToolbar, { adminButtonStyle } from './AdminToolbar'
-import { palette, mono } from './theme'
+import { palette, mono, display } from './theme'
 import { adminGet, adminPost } from '../../lib/adminApi'
 import { useAuth } from '../../context/AuthContext'
 import { PASSWORD_MIN, passwordProblems } from '../../lib/password'
@@ -322,9 +322,7 @@ const styles: Record<string, React.CSSProperties> = {
   targetLabel: {
     color: palette.fgDim,
     width: 80,
-    fontSize: 11,
-    letterSpacing: '0.08em',
-    textTransform: 'uppercase',
+    ...display,
   },
   targetValue: {
     color: palette.fg,
@@ -338,10 +336,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   fieldLabel: {
     color: palette.fgDim,
-    fontSize: 11,
-    letterSpacing: '0.12em',
-    textTransform: 'uppercase',
-    fontFamily: mono,
+    ...display,
   },
   input: {
     background: palette.panelAlt,

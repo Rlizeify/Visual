@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { ROUTES, routeFor } from '../routes'
 import { useAccentSync } from '../accent'
+import { useFontSync } from '../font'
 import { useSpotifySessionSync } from '../spotifySession'
 import { useSongUnlockSync } from '../songUnlock'
 import { useMouseIdle } from '../../shared/hooks/useMouseIdle'
@@ -29,6 +30,7 @@ export default function Shell() {
   const pointerActive = useMouseIdle(3000)
   useSongUnlockSync()
   useAccentSync()
+  useFontSync()
   useObsessionEgg()
 
   useEffect(() => {

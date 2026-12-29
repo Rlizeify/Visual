@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-accent="red">
+<html lang="en" data-accent="red" data-font="gothic">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -8,8 +8,9 @@
     <meta name="description" content="MHEU — a live music visualizer and an SPX options what-if tool." />
     <title>MHEU</title>
     <script>
-      // Paint the saved accent + signal colors before React mounts (no
-      // flash). Mirrors ACCENTS / SIGNALS and their keys in src/app/accent.ts.
+      // Paint the saved accent, signal colors + font before React mounts (no
+      // flash). Mirrors ACCENTS / SIGNALS and their keys in src/app/accent.ts,
+      // and FONTS in src/app/font.ts.
       // CSP allows this script by hash (vercel.json script-src). Any edit
       // here needs a new sha256 there, or the browser blocks it.
       try {
@@ -20,6 +21,8 @@
         var p = localStorage.getItem('mheu_pos'), n = localStorage.getItem('mheu_neg')
         if (s.indexOf(p) >= 0) d.pos = p
         if (s.indexOf(n) >= 0) d.neg = n
+        var f = localStorage.getItem('mheu_font')
+        if (f === 'gothic' || f === 'hitmarker') d.font = f
       } catch (e) {}
     </script>
   </head>

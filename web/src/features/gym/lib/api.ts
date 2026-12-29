@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
+import type { PrMap } from './ranks'
 
 export type Role = 'owner' | 'viewer'
 
@@ -158,6 +159,8 @@ export interface Brief {
   session: Lift[]
   /** Calisthenics for the evening at home (not at the gym). */
   skills?: SkillItem[]
+  /** PR milestones by exercise name (coach_025). */
+  pr?: PrMap
   alerts: { area: string; message: string }[]
   training_alert: { systemic_stall: boolean; plateaued_lifts: number; plateaued_exercises: string[] | null } | null
   recent_pain_21d: { exercise: string; performed_on: string; pain_location: string | null }[]

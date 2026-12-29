@@ -18,6 +18,7 @@ body {
   font-size: var(--text-md);
   line-height: var(--leading);
   -webkit-font-smoothing: antialiased;
+  font-synthesis: none; /* PirataOne has one weight: no smeared fake bold */
   overflow-x: hidden;
 }
 
@@ -66,14 +67,18 @@ p, li, td, th, span, label { overflow-wrap: anywhere; }
 .row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 
 /* ---- Type ---------------------------------------------------- */
+/* The display font goes on headings, labels and controls, everywhere.
+ * Features add their own class names next to their styles. */
+h1, h2, h3, .btn, .label, .field > span, .table th,
+.nav__link, .nav__menu-link, .dropdown__name, .divider-or { font-family: var(--font-display); }
 .eyebrow {
   font-family: var(--font-display);
-  font-size: var(--text-xs);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
+  font-size: var(--text-label);
+  letter-spacing: calc(var(--tracking-caps) * var(--track));
+  text-transform: var(--caps);
   color: var(--accent-text);
 }
-.display { font-family: var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; }
+.display { font-family: var(--font-display); letter-spacing: calc(0.04em * var(--track)); text-transform: var(--caps); }
 .muted { color: var(--text-secondary); }
 .faint { color: var(--text-muted); }
 
@@ -108,7 +113,7 @@ p, li, td, th, span, label { overflow-wrap: anywhere; }
   color: var(--text-primary);
   font-size: var(--text-sm);
   font-weight: 500;
-  letter-spacing: 0.02em;
+  letter-spacing: calc(0.02em * var(--track));
   text-decoration: none;
   transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease),
     box-shadow var(--dur) var(--ease), color var(--dur) var(--ease);
@@ -143,9 +148,9 @@ p, li, td, th, span, label { overflow-wrap: anywhere; }
 /* ---- Forms --------------------------------------------------- */
 .field { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .field > span, .label {
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--text-label);
+  letter-spacing: calc(0.08em * var(--track));
+  text-transform: var(--caps);
   color: var(--text-secondary);
 }
 .input, .select {
@@ -185,7 +190,7 @@ input[type='range'] { accent-color: var(--accent); width: 100%; min-height: 28px
 
 .divider-or {
   display: flex; align-items: center; gap: var(--space-3);
-  color: var(--text-muted); font-size: var(--text-xs); letter-spacing: var(--tracking-caps);
+  color: var(--text-muted); font-size: var(--text-xs); letter-spacing: calc(var(--tracking-caps) * var(--track));
 }
 .divider-or::before, .divider-or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 
@@ -194,7 +199,7 @@ input[type='range'] { accent-color: var(--accent); width: 100%; min-height: 28px
 .table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
 .table th {
   text-align: left; font-weight: 500; color: var(--text-secondary);
-  font-size: var(--text-xs); letter-spacing: 0.08em; text-transform: uppercase;
+  font-size: var(--text-label); letter-spacing: calc(0.08em * var(--track)); text-transform: var(--caps);
   padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-strong);
 }
 .table td { padding: var(--space-3); border-bottom: 1px solid var(--border); vertical-align: middle; }
@@ -209,8 +214,8 @@ input[type='range'] { accent-color: var(--accent); width: 100%; min-height: 28px
   }
   .table--stack td { border: 0; padding: var(--space-2) 0; display: flex; justify-content: space-between; gap: var(--space-3); }
   .table--stack td::before {
-    content: attr(data-label); color: var(--text-muted); font-size: var(--text-xs);
-    letter-spacing: 0.08em; text-transform: uppercase; flex-shrink: 0;
+    content: attr(data-label); color: var(--text-muted); font-size: var(--text-label);
+    letter-spacing: calc(0.08em * var(--track)); text-transform: var(--caps); flex-shrink: 0;
   }
 }
 

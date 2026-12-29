@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { palette, mono } from './theme'
+import { palette, mono, display } from './theme'
 
 interface Props {
   open: boolean
@@ -75,9 +75,7 @@ const styles: Record<string, React.CSSProperties> = {
   title: {
     color: palette.accent,
     fontWeight: 700,
-    fontSize: 13,
-    letterSpacing: '0.16em',
-    textTransform: 'uppercase',
+    ...display,
     flex: 1,
   },
   closeBtn: {

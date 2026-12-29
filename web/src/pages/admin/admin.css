@@ -1,5 +1,5 @@
 .admin__head { display: grid; gap: var(--space-1); padding-block: var(--space-6) var(--space-4); }
-.admin__title { font-family: var(--font-display); font-size: var(--text-2xl); letter-spacing: 0.04em; text-transform: uppercase; }
+.admin__title { font-family: var(--font-display); font-size: var(--text-2xl); letter-spacing: calc(0.04em * var(--track)); text-transform: var(--caps); }
 .admin__who { font-size: var(--text-sm); }
 
 .admin__tabs {
@@ -7,8 +7,9 @@
   border-bottom: 1px solid var(--border); margin-bottom: var(--space-4);
 }
 .admin__tab {
+  font-family: var(--font-display);
   min-height: var(--tap); padding: 0 var(--space-4); flex-shrink: 0;
-  color: var(--text-secondary); font-size: var(--text-xs); letter-spacing: var(--tracking-caps);
+  color: var(--text-secondary); font-size: var(--text-label); letter-spacing: calc(var(--tracking-caps) * var(--track));
   border-bottom: 2px solid transparent; margin-bottom: -1px;
 }
 .admin__tab:hover { color: var(--text-primary); }

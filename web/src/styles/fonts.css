@@ -1,4 +1,5 @@
-/* Font pair: IBM Plex Sans (body/UI) + HitmarkerText (display/HUD).
+/* IBM Plex Sans (body) + a display font: PirataOne (gothic, default) or
+ * HitmarkerText. tokens.css --font-display picks; app/font.ts stores it.
  *
  * font-display: swap so text is never invisible. The "Fallback" faces
  * are local system fonts reshaped to the webfont's metrics (measured
@@ -49,4 +50,22 @@
   font-weight: 700;
   font-style: normal;
   font-display: swap;
+}
+
+/* Pirata One (SIL OFL, public/fonts/PirataOne/OFL.txt). One weight, small
+ * on its body: size-adjust brings it level with the other two, so no rule
+ * needs its own gothic size. */
+@font-face {
+  font-family: 'PirataOne';
+  src: url('/fonts/PirataOne/PirataOne-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 132%;
+}
+
+@font-face {
+  font-family: 'Gothic Fallback';
+  src: local('Times New Roman'), local('Times');
+  size-adjust: 92%;
 }

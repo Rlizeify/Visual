@@ -1,8 +1,15 @@
 # Active Context
 
-**Last updated**: 2026-12-29 (gym muscle man)
+**Last updated**: 2026-12-29 (gym PRs, ranks, fonts)
 
 ## Current State
+
+### /gym PRs + ranks + fonts (2026-12-29) — pushed
+
+DB: coach_025 (`gym_ranks`, `gym_pr`, `brief.pr`), `profiles.ui_font`.
+Unlock → hit cycle tested in SQL (rolled back); UI tested with mocked RPC
+data in Chromium at 320–1280px in both fonts, not real Safari. Standards
+come from Strength Level; the "% of US men" figure is an estimate.
 
 ### /gym Today muscle man (2026-12-29) — pushed
 

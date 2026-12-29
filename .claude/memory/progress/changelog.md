@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-29 — /gym PRs + ranks, site-wide font switch
+
+- Font switch (Gothic default, Hitmarker) under Accent in the profile
+  dropdown and in the phone menu. One rule for which text uses the display
+  font (global.css; per-feature lists next to their styles). Admin inline
+  styles follow it through `display` in theme.ts. Obsession stays Hitmarker.
+- PR milestones on Deadlift, Bench, Squat, all to 315: check the lift off →
+  "Ready for a PR?" → next session is the attempt (Got it / Missed).
+- Ranks tab (`gym_ranks()`): Copper to Champion overall, per barbell lift
+  and per muscle group; 14 badges; road to 315 per lift. Art in public/gym.
+- "go up" lifts are counted and colored again: SQL had started appending
+  the effort note, which broke the exact match.
+- Admin toolbar wraps on phones.
+
 ## 2026-12-29 — /gym Today: muscle man
 
 - Header figure (`components/MuscleGuy.tsx`, `lib/muscleGuy.ts`): SVG in the

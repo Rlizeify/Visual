@@ -1,4 +1,4 @@
-// Account menu under the nav avatar: avatar upload, accent, Spotify
+// Account menu under the nav avatar: avatar upload, accent, font, Spotify
 // link, sign out. Reads/writes only profiles + the avatars bucket.
 
 import { useEffect, useRef, useState } from 'react'
@@ -9,6 +9,7 @@ import { supabase } from '../../lib/supabase'
 import { clearAuth as clearSpotifyAuth, disconnectSpotify } from '../../services/spotify/tokens'
 import { setSpotifyLink, useSpotifyLink, isSpotifyLinked } from '../spotifySession'
 import AccentPicker, { SignalPicker } from './AccentPicker'
+import FontPicker from './FontPicker'
 import Avatar from './Avatar'
 
 interface Props {
@@ -96,6 +97,11 @@ export default function ProfileDropdown({ onClose, anchor }: Props) {
       <section className="dropdown__section">
         <span className="label">Accent</span>
         <AccentPicker />
+      </section>
+
+      <section className="dropdown__section">
+        <span className="label">Font</span>
+        <FontPicker />
       </section>
 
       <section className="dropdown__section">

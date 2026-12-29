@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { palette, mono } from './theme'
+import { palette, mono, display } from './theme'
 
 export interface Column<T> {
   key: string
@@ -147,9 +147,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   th: {
     padding: '8px 12px',
-    fontSize: 11,
-    letterSpacing: '0.12em',
-    textTransform: 'uppercase',
+    ...display,
     fontWeight: 600,
     borderBottom: `1px solid ${palette.accentSubtle}`,
     background: palette.panel,
@@ -176,8 +174,6 @@ const styles: Record<string, React.CSSProperties> = {
     padding: 24,
     textAlign: 'center',
     color: palette.fgDim,
-    fontSize: 11,
-    letterSpacing: '0.12em',
-    textTransform: 'uppercase',
+    ...display,
   },
 }

@@ -3,7 +3,7 @@ import AdminTable, { type Column } from './AdminTable'
 import AdminModal from './AdminModal'
 import AdminConfirmDialog from './AdminConfirmDialog'
 import AdminToolbar, { adminButtonStyle } from './AdminToolbar'
-import { palette, mono } from './theme'
+import { palette, mono, display } from './theme'
 import { adminGet, adminPatch, adminDelete } from '../../lib/adminApi'
 import { ACCENT_LABELS, normalizeAccent } from '../../app/accent'
 import { FEATURES } from '../../lib/features'
@@ -317,9 +317,7 @@ const errorBanner: React.CSSProperties = {
   color: palette.accent,
   padding: '6px 10px',
   fontFamily: mono,
-  fontSize: 11,
-  letterSpacing: '0.06em',
-  textTransform: 'uppercase',
+  fontSize: 'var(--text-sm)',
   margin: '12px 0',
 }
 
@@ -335,9 +333,7 @@ const modalStyles: Record<string, React.CSSProperties> = {
   readonlyLabel: {
     color: palette.fgDim,
     width: 80,
-    fontSize: 11,
-    letterSpacing: '0.08em',
-    textTransform: 'uppercase',
+    ...display,
   },
   readonlyValue: {
     color: palette.fg,
@@ -353,10 +349,7 @@ const modalStyles: Record<string, React.CSSProperties> = {
   },
   fieldLabel: {
     color: palette.fgDim,
-    fontSize: 11,
-    letterSpacing: '0.12em',
-    textTransform: 'uppercase',
-    fontFamily: mono,
+    ...display,
   },
   input: {
     background: palette.panelAlt,

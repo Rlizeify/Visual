@@ -130,6 +130,18 @@
   --spotify: #1db954;
   --spotify-on: var(--black);
 
+  /* ---- Strength ranks (/gym), Copper to Champion --------------- */
+  --tier-0: #d08152;
+  --tier-1: #d9a35a;
+  --tier-2: #c3cad6;
+  --tier-3: #f0c247;
+  --tier-4: #63d3e6;
+  --tier-5: #45d48b;
+  --tier-6: #8ea6ff;
+  --tier-7: #ff6a47;
+  --ember: #ff7a2c;
+  --ember-hot: #ffd9a0;
+
   /* ---- Accent (default red; remapped below) ------------------- */
   --accent: var(--red-500);
   --accent-text: var(--red-400);
@@ -145,7 +157,16 @@
 
   /* ---- Type --------------------------------------------------- */
   --font-sans: 'IBM Plex Sans', 'Plex Fallback', system-ui, sans-serif;
-  --font-display: 'HitmarkerText', 'Hitmarker Fallback', ui-monospace, monospace;
+  /* Display font: headings, labels, buttons, tabs, big numbers (the rule is
+   * one list in global.css). Body text, inputs and tables use --font-sans.
+   * Gothic is the default; <html data-font="hitmarker"> swaps it (app/font.ts).
+   * Blackletter is unreadable in spaced capitals, so case and tracking go
+   * through --caps / --track: never write `uppercase` or a raw positive
+   * letter-spacing on their own. */
+  --font-display: 'PirataOne', 'Gothic Fallback', serif;
+  --caps: none;
+  --track: 0.1;
+  --text-label: var(--text-md); /* small labels: blackletter needs more size than caps do */
   --text-xs: clamp(0.6875rem, 0.66rem + 0.1vw, 0.75rem);
   --text-sm: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
   --text-md: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
@@ -200,6 +221,13 @@
   --bp-desktop: 1024px;
 
   color-scheme: dark;
+}
+
+:root[data-font='hitmarker'] {
+  --font-display: 'HitmarkerText', 'Hitmarker Fallback', ui-monospace, monospace;
+  --caps: uppercase;
+  --track: 1;
+  --text-label: var(--text-xs);
 }
 
 :root[data-accent='teal'] {

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
-import { palette, mono } from './theme'
+import { palette, mono, display } from './theme'
 import AdminTable, { type Column } from './AdminTable'
 import AdminModal from './AdminModal'
 import AdminToolbar from './AdminToolbar'
@@ -213,10 +213,8 @@ const styles: Record<string, React.CSSProperties> = {
     gap: 6,
   },
   label: {
-    fontSize: 10,
-    letterSpacing: '0.16em',
     color: palette.fgDim,
-    textTransform: 'uppercase',
+    ...display,
   },
   readOnly: {
     fontSize: 12,

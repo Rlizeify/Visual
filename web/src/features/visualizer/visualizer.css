@@ -65,7 +65,7 @@
 .transport__btn {
   min-height: var(--tap); min-width: var(--tap); padding: 0 var(--space-3);
   border-radius: var(--radius); color: var(--text-secondary);
-  font-family: var(--font-display); font-size: var(--text-xs); letter-spacing: var(--tracking-caps); text-transform: uppercase;
+  font-family: var(--font-display); font-size: var(--text-label); letter-spacing: calc(var(--tracking-caps) * var(--track)); text-transform: var(--caps);
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
 }
 .transport__btn:hover { background: var(--surface-3); color: var(--text-primary); }

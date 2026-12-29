@@ -17,6 +17,8 @@ import { MuscleGuy } from '../components/MuscleGuy'
 import { SkillItems } from '../components/SkillItems'
 import { isSwappableDate } from '../lib/swap'
 import { useDoneLifts } from '../lib/done'
+import { PrPanel, type PrLive } from '../components/PrPanel'
+import type { PrState } from '../lib/ranks'
 
 /** Coming back after this long reloads Today (the plan is often changed
  *  from chat between looks). */
@@ -35,7 +37,7 @@ export default function TodayTab() {
   if (!data?.brief) return <Loading />
   const b = data.brief
   const lifting = b.day.kind === 'lift'
-  const goUp = b.session.filter(l => l.call === 'go up').length
+  const goUp = b.session.filter(l => goesUp(l.call)).length
 
   const total = b.session.length
   const nDone = b.date === data.today ? b.session.filter(done.isDone).length : 0
@@ -71,6 +73,11 @@ export default function TodayTab() {
             : <ol className="gym-lifts">{b.session.map(l => (
               <LiftRow key={l.sort_order} l={l} repFloor={data.rep_floor}
                 done={b.date === data.today ? { checked: done.isDone(l), onToggle: () => toggle(l) } : undefined}
+                pr={b.pr?.[l.exercise]}
+                live={b.date === data.today ? {
+                  date: b.date, checked: done.isDone(l), onDone: () => toggle(l),
+                  onPr: pr => mutate(d => (d.brief ? { ...d, brief: { ...d.brief, pr } } : d)),
+                } : undefined}
                 swap={isSwappableDate(b.date, data.today) ? { date: b.date, onSession: s => mutate(d => withSession(d, b.date, s)) } : undefined} />
             ))}</ol>}
         </Section>
@@ -176,7 +183,7 @@ function DayPreview({ date, today, repFloor, onClose, onChanged, onRefresh }: {
             {lifting && (b.session.length === 0
               ? <Empty>No lifts scheduled.</Empty>
               : <ol className="gym-lifts">{b.session.map(l => (
-                <LiftRow key={l.sort_order} l={l} repFloor={repFloor}
+                <LiftRow key={l.sort_order} l={l} repFloor={repFloor} pr={b.pr?.[l.exercise]}
                   swap={isSwappableDate(b.date, today) ? { date: b.date, onSession: s => mutate(d => withSession(d, b.date, s)) } : undefined} />
               ))}</ol>)}
             {!lifting && <Empty>{cap(b.day.kind)} day. Nothing to lift.</Empty>}
@@ -187,8 +194,15 @@ function DayPreview({ date, today, repFloor, onClose, onChanged, onRefresh }: {
   )
 }
 
-function LiftRow({ l, repFloor, swap, done }: {
+/** SQL appends the effort note: "go up · stop 1-2 reps short every set". */
+const goesUp = (call: string | null) => !!call?.startsWith('go up')
+
+function LiftRow({ l, repFloor, swap, done, pr, live }: {
   l: Lift; repFloor?: number
+  /** Lifts with PR milestones only. */
+  pr?: PrState
+  /** Today only: lets the PR part act. */
+  live?: PrLive
   /** Set only for lift days inside the swap window. */
   swap?: { date: string; onSession: (s: Lift[]) => void }
   /** Today only: device-local check-off; checked rows collapse to the name. */
@@ -217,6 +231,15 @@ function LiftRow({ l, repFloor, swap, done }: {
     return (
       <li className="gym-lift is-done">
         <div className="gym-lift__head gym-lift__head--check">{box}{name}</div>
+        {pr && pr.phase !== 'climb' && pr.phase !== 'goal' && <PrPanel exercise={l.exercise} p={pr} live={live} />}
+      </li>
+    )
+  }
+  if (pr?.phase === 'attempt') {
+    return (
+      <li className="gym-lift is-pr">
+        <div className="gym-lift__head">{name}<span className="gym-flag">PR attempt</span></div>
+        <PrPanel exercise={l.exercise} p={pr} live={live} />
       </li>
     )
   }
@@ -229,7 +252,8 @@ function LiftRow({ l, repFloor, swap, done }: {
       </div>
       <p className="faint gym-small">{[cap(l.muscle), l.slot_position].filter(Boolean).join(' · ')}</p>
       {aim && <p className="gym-lift__aim">{aim}</p>}
-      {l.call && <p className={l.call === 'go up' ? 'gym-lift__call is-up' : 'gym-lift__call'}>{call}</p>}
+      {l.call && <p className={goesUp(l.call) ? 'gym-lift__call is-up' : 'gym-lift__call'}>{call}</p>}
+      {pr && <PrPanel exercise={l.exercise} p={pr} live={live} />}
       {l.last_sets && (
         <p className="gym-small">
           <span className="faint">Last{l.last_date ? ` ${shortDay(l.last_date)}` : ''}:</span> <span className="gym-num">{l.last_sets}</span>

@@ -6,7 +6,7 @@
     var(--surface-0);
 }
 .auth__card { display: flex; flex-direction: column; gap: var(--space-4); }
-.auth__title { font-family: var(--font-display); font-size: var(--text-2xl); letter-spacing: 0.04em; text-transform: uppercase; }
+.auth__title { font-family: var(--font-display); font-size: var(--text-2xl); letter-spacing: calc(0.04em * var(--track)); text-transform: var(--caps); }
 .auth__alt { text-align: center; font-size: var(--text-sm); align-self: center; }
 
 .spotify-link {

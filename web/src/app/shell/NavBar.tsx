@@ -10,6 +10,7 @@ import { useSongUnlock } from '../songUnlock'
 import { DEFAULT_FEATURES } from '../../lib/features'
 import { Icon } from '../icons'
 import AccentPicker from './AccentPicker'
+import FontPicker from './FontPicker'
 import Avatar from './Avatar'
 import ProfileDropdown from './ProfileDropdown'
 
@@ -93,6 +94,10 @@ export default function NavBar({ faded = false }: { faded?: boolean }) {
           <div className="nav__menu-accent">
             <span className="label">Accent</span>
             <AccentPicker />
+          </div>
+          <div className="nav__menu-accent">
+            <span className="label">Font</span>
+            <FontPicker />
           </div>
         </div>
       )}

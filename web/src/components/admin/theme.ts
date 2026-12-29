@@ -19,3 +19,11 @@ export const palette = {
 } as const
 
 export const mono = 'var(--font-sans)' as const
+
+/** Labels, table heads and buttons: the site's display font (see global.css). */
+export const display = {
+  fontFamily: 'var(--font-display)',
+  fontSize: 'var(--text-label)',
+  letterSpacing: 'calc(0.12em * var(--track))',
+  textTransform: 'var(--caps)' as 'none',
+} as const

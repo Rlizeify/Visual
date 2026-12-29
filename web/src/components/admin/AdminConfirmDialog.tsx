@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import AdminModal from './AdminModal'
-import { palette, mono } from './theme'
+import { palette, mono, display } from './theme'
 
 interface Props {
   open: boolean
@@ -127,10 +127,7 @@ const styles: Record<string, React.CSSProperties> = {
     border: `1px solid ${palette.fgDim}`,
     borderRadius: 0,
     padding: '8px 14px',
-    fontFamily: mono,
-    fontSize: 11,
-    letterSpacing: '0.16em',
-    textTransform: 'uppercase',
+    ...display,
     cursor: 'pointer',
   },
   confirmBtn: {
@@ -138,9 +135,6 @@ const styles: Record<string, React.CSSProperties> = {
     border: `1px solid ${palette.accent}`,
     borderRadius: 0,
     padding: '8px 14px',
-    fontFamily: mono,
-    fontSize: 11,
-    letterSpacing: '0.16em',
-    textTransform: 'uppercase',
+    ...display,
   },
 }

@@ -32,6 +32,12 @@
   --ac-glow-red: 0 0 10px color-mix(in srgb, var(--red-500) 55%, transparent);
   --ac-scanline-bg: repeating-linear-gradient(to bottom, var(--ac-scanline) 0 1px, transparent 1px 3px);
   --ac-vignette: radial-gradient(ellipse at center, transparent 55%, color-mix(in srgb, var(--black) 65%, transparent) 100%);
+  /* A HUD: always Hitmarker, whatever the site font (10px caps are
+   * illegible in blackletter). */
+  --font-display: 'HitmarkerText', 'Hitmarker Fallback', ui-monospace, monospace;
+  --caps: uppercase;
+  --track: 1;
+  --text-label: var(--text-xs);
   --ac-font-mono: var(--font-display);
   --user-accent: var(--red-500);
 }

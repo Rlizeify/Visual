@@ -51,6 +51,10 @@
   the inline script in `index.html` (localStorage `mheu_accent`), then by
   `useAccent`. Signed in: `profiles.accent_color` (profile wins on sign-in;
   empty profile gets the device value).
+- `<html data-font="gothic|hitmarker">` (`app/font.ts`, `profiles.ui_font`,
+  default gothic) sets `--font-display`, `--caps`, `--track`, `--text-label`.
+  Display font = headings, labels, buttons, tabs, lift names, big numbers;
+  `--font-sans` = everything else. Never write a raw `uppercase`.
 - `.accent-red` / `.accent-green` pin a scope (Obsession is always red;
   Investing flips red↔neon green with the what-if gain/loss).
 - No color literals outside `tokens.css` (sole exception: the Spotify QR pair).
