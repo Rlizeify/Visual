@@ -1,8 +1,14 @@
 # Active Context
 
-**Last updated**: 2026-12-13 (gym skill tree full-page)
+**Last updated**: 2026-12-29 (gym muscle man)
 
 ## Current State
+
+### /gym Today muscle man (2026-12-29) — pushed
+
+See changelog. Checked with mocked RPC data in Chromium at 320–1280px, not
+real Safari. A new session label needs an entry in `DAYS`
+(lib/muscleGuy.ts), else no muscles glow and he uses three default poses.
 
 ### /gym Skills Tree view, full-page (2026-12-13) — live on main
 

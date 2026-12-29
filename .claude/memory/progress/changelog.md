@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-29 — /gym Today: muscle man
+
+- Header figure (`components/MuscleGuy.tsx`, `lib/muscleGuy.ts`): SVG in the
+  accent color, fills from the feet with each check-off, brighter on the
+  day's muscles. The last check-off scrolls to the top and plays a random
+  bodybuilding pose for that session; tap him for another. Lift days only.
+  Skeleton + damped springs, no dependencies; honors reduced motion.
+- Glow and poses are set per session label (`DAYS`), not from lift muscles:
+  every session carries extra back lifts.
+- Today lost its Refresh button: it reloads on open and when the app comes
+  back after 10 s (other tabs keep 5 min + button). "Try again" shows only
+  when an update fails.
+- Headline counts progress ("4 of 8 lifts").
+
 ## 2026-12-14 — /gym: scroll lock leaked to other tabs
 
 - Gym tabs stay mounted (hidden), so leaving Skills in Tree view kept the

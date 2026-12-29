@@ -4,21 +4,29 @@
 // here; the weigh-in is at the top of Body. Tap a day in the strip to
 // preview it (gym_day), move its session onto today (gym_swap_day) or
 // rest it. The schedule is a queue: a move or rest shifts what follows.
-// Each lift row can swap its exercise for that date (LiftSwap).
+// Each lift row can swap its exercise for that date (LiftSwap). The
+// muscle man in the header fills with each check-off and poses at the end.
+// No Refresh button: it reloads on open and on coming back to the app.
 
 import { useEffect, useRef, useState } from 'react'
 import { rpc, useGym, withSession, type Brief, type DayData, type Lift, type Override, type ScheduleDay, type TodayData } from '../lib/api'
 import { cap, longDay, num, shortDay } from '../lib/format'
 import { Empty, Failed, Loading, NoCoachData, Section, Updated } from '../components/TabStatus'
 import { LiftSwap } from '../components/LiftSwap'
+import { MuscleGuy } from '../components/MuscleGuy'
 import { SkillItems } from '../components/SkillItems'
 import { isSwappableDate } from '../lib/swap'
 import { useDoneLifts } from '../lib/done'
 
+/** Coming back after this long reloads Today (the plan is often changed
+ *  from chat between looks). */
+const FRESH_MS = 10_000
+
 export default function TodayTab() {
-  const { data, error, loading, reload, mutate } = useGym<TodayData>('gym_today')
+  const { data, error, loading, reload, mutate } = useGym<TodayData>('gym_today', undefined, FRESH_MS)
   const [sel, setSel] = useState<string | null>(null)
   const done = useDoneLifts(data?.brief?.date ?? '', data?.today)
+  const [finished, setFinished] = useState(0)
   // Schedule returned by a move, shown until Today reloads.
   const [swapSched, setSwapSched] = useState<ScheduleDay[] | null>(null)
   useEffect(() => { setSwapSched(null) }, [data])
@@ -29,15 +37,24 @@ export default function TodayTab() {
   const lifting = b.day.kind === 'lift'
   const goUp = b.session.filter(l => l.call === 'go up').length
 
+  const total = b.session.length
+  const nDone = b.date === data.today ? b.session.filter(done.isDone).length : 0
+
+  function toggle(l: Lift) {
+    if (!done.isDone(l) && nDone === total - 1) setFinished(n => n + 1)
+    done.toggle(l)
+  }
+
   const headline = lifting
-    ? `${b.session.length} lift${b.session.length === 1 ? '' : 's'}${goUp ? ` · ${goUp} go up` : ''}`
+    ? `${nDone ? `${nDone} of ` : ''}${total} lift${total === 1 ? '' : 's'}${goUp ? ` · ${goUp} go up` : ''}`
     : `${cap(b.day.kind)} day`
 
   return (
     <div className="stack gym-tab">
-      <Updated at={data.updated_at} loading={loading} onReload={reload} />
+      <Updated at={data.updated_at} loading={loading} error={error} onReload={reload} auto />
 
-      <header className="gym-hero">
+      <header className={`gym-hero${lifting && total ? ' gym-hero--guy' : ''}`}>
+        {lifting && total > 0 && <MuscleGuy label={b.day.label} done={nDone} total={total} finished={finished} />}
         <p className="eyebrow">{longDay(b.date)}</p>
         <h1 className="gym-hero__title">{b.day.label}</h1>
         <p className="gym-hero__line">
@@ -53,7 +70,7 @@ export default function TodayTab() {
             ? <Empty>No lifts scheduled.</Empty>
             : <ol className="gym-lifts">{b.session.map(l => (
               <LiftRow key={l.sort_order} l={l} repFloor={data.rep_floor}
-                done={b.date === data.today ? { checked: done.isDone(l), onToggle: () => done.toggle(l) } : undefined}
+                done={b.date === data.today ? { checked: done.isDone(l), onToggle: () => toggle(l) } : undefined}
                 swap={isSwappableDate(b.date, data.today) ? { date: b.date, onSession: s => mutate(d => withSession(d, b.date, s)) } : undefined} />
             ))}</ol>}
         </Section>

@@ -3,11 +3,16 @@
 import type { ReactNode } from 'react'
 import { stampTime } from '../lib/format'
 
-export function Updated({ at, loading, onReload }: { at?: string; loading: boolean; onReload: () => void }) {
+/** `auto`: the tab reloads by itself, so the button only shows when that failed. */
+export function Updated({ at, loading, onReload, error, auto }: {
+  at?: string; loading: boolean; onReload: () => void; error?: string | null; auto?: boolean
+}) {
   return (
     <div className="gym-updated">
-      <span className="faint">{loading ? 'Updating…' : at ? `Updated ${stampTime(at)}` : ''}</span>
-      <button type="button" className="btn btn--ghost btn--sm" onClick={onReload} disabled={loading}>Refresh</button>
+      <span className="faint">{loading ? 'Updating…' : auto && error ? 'Couldn\u2019t update' : at ? `Updated ${stampTime(at)}` : ''}</span>
+      {(!auto || error) && (
+        <button type="button" className="btn btn--ghost btn--sm" onClick={onReload} disabled={loading}>{auto ? 'Try again' : 'Refresh'}</button>
+      )}
     </div>
   )
 }

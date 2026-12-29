@@ -23,8 +23,8 @@ export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promis
 const STALE_MS = 5 * 60_000
 
 /** Loads one gym RPC; reloads on demand and when the phone comes back
- *  to the tab after 5+ minutes (between sets, the morning after). */
-export function useGym<T extends Base>(fn: string, args?: Record<string, unknown>) {
+ *  to the tab after `staleMs` (between sets, the morning after). */
+export function useGym<T extends Base>(fn: string, args?: Record<string, unknown>, staleMs = STALE_MS) {
   const key = JSON.stringify(args ?? {})
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -51,11 +51,11 @@ export function useGym<T extends Base>(fn: string, args?: Record<string, unknown
 
   useEffect(() => {
     const onVis = () => {
-      if (!document.hidden && Date.now() - loadedAt.current > STALE_MS) void load()
+      if (!document.hidden && Date.now() - loadedAt.current > staleMs) void load()
     }
     document.addEventListener('visibilitychange', onVis)
     return () => document.removeEventListener('visibilitychange', onVis)
-  }, [load])
+  }, [load, staleMs])
 
   /** Patch the loaded data in place (e.g. a swap's returned session). */
   const mutate = useCallback((fn: (d: T) => T) => {
