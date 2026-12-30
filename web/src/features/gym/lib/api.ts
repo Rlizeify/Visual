@@ -1,16 +1,28 @@
-// /gym data: one RPC per tab, all owner-gated in SQL (coach_012).
-// The page shows what SQL returns; no coaching math lives here.
+// The gym_* SQL functions: calls and the shapes they return. All are
+// owner-gated in SQL (coach_012); the page shows what they return, and no
+// coaching math lives here. Loading and caching: useGym.tsx.
 
-import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
-import type { PrMap } from './ranks'
+import type { PrMap, RanksData } from './ranks'
 
 export type Role = 'owner' | 'viewer'
 
-export interface Base { role: Role; today?: string; updated_at?: string }
+/** Everyone but the owner gets `role: 'viewer'` and nothing else; TabFrame
+ *  handles that, so the shapes below describe the owner's answer. */
+export interface Base { role: Role; today: string; updated_at: string }
+
+/** What each function returns. */
+export interface Payloads {
+  gym_today: TodayData
+  gym_day: DayData
+  gym_skills: SkillsData
+  gym_ranks: RanksData
+  gym_body: BodyData
+  gym_training: TrainingData
+}
 
 /** A failed gym_* call; `code` is the Postgres SQLSTATE when there is one. */
-export class RpcError extends Error {
+class RpcError extends Error {
   code: string | null
   constructor(message: string, code: string | null) { super(message); this.code = code }
 }
@@ -21,70 +33,36 @@ export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promis
   return data as T
 }
 
-const STALE_MS = 5 * 60_000
-
-/** Loads one gym RPC; reloads on demand and when the phone comes back
- *  to the tab after `staleMs` (between sets, the morning after). */
-export function useGym<T extends Base>(fn: string, args?: Record<string, unknown>, staleMs = STALE_MS) {
-  const key = JSON.stringify(args ?? {})
-  const [data, setData] = useState<T | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-  const loadedAt = useRef(0)
-  const seq = useRef(0)
-
-  const load = useCallback(async () => {
-    const n = ++seq.current
-    setLoading(true)
-    try {
-      const d = await rpc<T>(fn, JSON.parse(key))
-      if (n !== seq.current) return
-      setData(d); setError(null); loadedAt.current = Date.now()
-    } catch (e) {
-      if (n !== seq.current) return
-      setError(e instanceof Error ? e.message : 'Request failed')
-    } finally {
-      if (n === seq.current) setLoading(false)
-    }
-  }, [fn, key])
-
-  useEffect(() => { void load() }, [load])
-
-  useEffect(() => {
-    const onVis = () => {
-      if (!document.hidden && Date.now() - loadedAt.current > staleMs) void load()
-    }
-    document.addEventListener('visibilitychange', onVis)
-    return () => document.removeEventListener('visibilitychange', onVis)
-  }, [load, staleMs])
-
-  /** Patch the loaded data in place (e.g. a swap's returned session). */
-  const mutate = useCallback((fn: (d: T) => T) => {
-    setData(d => (d ? fn(d) : d))
-  }, [])
-
-  return { data, error, loading, reload: load, mutate }
-}
-
 // ---- Shapes returned by the gym_* functions ---------------------------
 
+export type CallKind = 'up' | 'same' | 'drop' | 'start' | 'no_history' | 'other_gym' | 'pain' | 'skip'
+
 export interface Lift {
+  exercise_id: number
   sort_order: number
   exercise: string
   muscle: string
   slot_position: string | null
   sets: number | null
-  rep_low?: number | null
-  rep_high?: number | null
+  rep_low: number | null
+  rep_high: number | null
   /** Last time's working-set reps, e.g. "10 / 9". */
-  top_reps?: string | null
+  top_reps: string | null
   keeper: boolean
-  call: string | null
+  /** Which rule set the target. Switch on this, never on the text of `call`. */
+  call_kind: CallKind
+  /** The coach's line, and the part of it after the rule's own words. */
+  call: string
+  call_note: string | null
   cues: string | null
   target_lb: number | null
   last_date: string | null
   last_sets: string | null
   last_setting: string | null
+  /** Done more recently at another gym: shown, not used for the target. */
+  other_date: string | null
+  other_gym: string | null
+  other_sets: string | null
   earned_up: boolean
   marked_up: boolean
   pain_last_time: boolean
@@ -93,9 +71,9 @@ export interface Lift {
   days_since_pr: number | null
   all_time_best: number | null
   /** True when this date's slot shows a swap, not the planned lift. */
-  swapped?: boolean
+  swapped: boolean
   /** The lift the plan has in this slot (equals exercise when not swapped). */
-  default_exercise?: string | null
+  default_exercise: string | null
 }
 
 /** gym_swap_options(p_date, p_slot): one row per candidate, sorted by rank. */
@@ -132,9 +110,8 @@ export function swapExercise(date: string, slot: number, exercise: string | null
 }
 
 /** Put a swap's returned session into gym_today / gym_day data for that date. */
-export function withSession<T extends { brief?: Brief }>(d: T, date: string, session: Lift[]): T {
-  if (!d.brief || d.brief.date !== date) return d
-  return { ...d, brief: { ...d.brief, session } }
+export function withSession<T extends { brief: Brief }>(d: T, date: string, session: Lift[]): T {
+  return d.brief.date === date ? { ...d, brief: { ...d.brief, session } } : d
 }
 
 export interface WeekReview {
@@ -201,8 +178,8 @@ export interface SkillNode {
   last_sets: string | null
   best_sets: string | null
   cues: string | null
-  /** skill_nodes.requires (node ids), when the payload carries it. */
-  requires?: (number | string)[] | null
+  /** Steps of other tracks this one needs (node ids). */
+  requires: number[] | null
 }
 
 export interface SkillTrack {
@@ -212,12 +189,13 @@ export interface SkillTrack {
   description: string | null
   cues: string | null
   days: string[] | null
+  /** Every step's requirements together, with their names. */
   requires: { node_id: number; track: string; exercise: string; goal: string | null; mastered: boolean }[] | null
   nodes: SkillNode[]
 }
 
 /** gym_skills(), and what gym_skill_mark returns. */
-export interface SkillsData extends Base { tracks?: SkillTrack[] }
+export interface SkillsData extends Base { tracks: SkillTrack[] }
 
 /** "I can already do this" (true, also marks earlier steps) or Undo
  *  (false, also clears later marked steps). Returns the full payload. */
@@ -225,26 +203,26 @@ export function markSkill(node: number, mastered: boolean): Promise<SkillsData> 
   return rpc<SkillsData>('gym_skill_mark', { p_node: node, p_mastered: mastered })
 }
 
-/** status 'lift' + note 'moved' = a session moved here; 'lift' alone =
- *  extra lift day; 'skip' = rest. */
+/** status 'lift' + note 'moved' = a session moved here, 'auto' = the plan
+ *  as it was, kept on record; other 'lift' = extra lift day; 'skip' = rest. */
 export interface Override { status: 'skip' | 'lift'; note: string | null }
 
 /** gym_day(p_date): one day's brief, read-only (coach_015). */
 export interface DayData extends Base {
-  date?: string
-  brief?: Brief
-  override?: Override | null
+  date: string
+  brief: Brief
+  override: Override | null
 }
 
 /** gym_today().schedule / gym_swap_day: the next 14 days. */
 export interface ScheduleDay { on_date: string; dow: string; label: string; kind: string; override: string | null; note: string | null }
 
 export interface TodayData extends Base {
-  rep_floor?: number
-  brief?: Brief
-  override?: Override | null
-  weighed_today?: { weight_lb: number; weighed_at: string | null } | null
-  schedule?: ScheduleDay[]
+  rep_floor: number
+  brief: Brief
+  override: Override | null
+  weighed_today: { weight_lb: number; weighed_at: string | null } | null
+  schedule: ScheduleDay[]
 }
 
 export interface MeasureSite { site: string; sided: boolean; flexed?: boolean }
@@ -278,13 +256,12 @@ export function logMeasurements(date: string, entries: MeasureEntry[]): Promise<
 }
 
 export interface BodyData extends Base {
-  trend?: { d: string; w: number | null; avg7: number | null }[]
-  /** Now just this week's row; use this_week. */
-  weekly?: WeekReview[]
-  this_week?: WeekReview | null
-  measurements?: Measurements
-  targets?: Targets | null
-  band?: { low_pct: number; high_pct: number }
+  trend: { d: string; w: number | null; avg7: number | null }[]
+  this_week: WeekReview | null
+  measurements: Measurements
+  targets: Targets | null
+  /** Weekly change this phase aims for, in %; negative on a cut. */
+  band: { low_pct: number; high_pct: number } | null
 }
 
 export interface BoardExercise {
@@ -304,7 +281,9 @@ export interface BoardExercise {
   all_time_best: number | null
 }
 
-export interface Session { exercise_id: number; d: string; e1rm: number | null; score: number | null; best_set: string | null; sets: number; volume_lb: number | null }
+export interface Session { exercise_id: number; d: string; e1rm: number | null; score: number | null; best_set: string | null; sets: number; volume_lb: number | null
+  /** false: another gym's machine, so not for progress checks. */
+  comparable: boolean }
 
 export interface LoggedSet { n: number; lb: number | null; reps: number | null; sec?: number | null; fail: boolean | null; partials: number | null; warmup: boolean | null; pain: boolean | null; pain_location: string | null }
 
@@ -318,9 +297,9 @@ export interface Workout {
 }
 
 export interface TrainingData extends Base {
-  filters?: { muscles: string[]; positions: string[] }
-  board?: { muscle: string; region: string | null; rotates: boolean; exercises: BoardExercise[] }[]
-  sessions?: Session[]
-  pain?: { d: string; exercise: string; location: string | null; note: string | null }[]
-  workouts?: Workout[]
+  filters: { muscles: string[]; positions: string[] }
+  board: { muscle: string; region: string | null; rotates: boolean; exercises: BoardExercise[] }[]
+  sessions: Session[]
+  pain: { d: string; exercise: string; location: string | null; note: string | null }[]
+  workouts: Workout[]
 }

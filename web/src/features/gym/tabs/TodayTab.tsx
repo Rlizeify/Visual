@@ -9,13 +9,14 @@
 // No Refresh button: it reloads on open and on coming back to the app.
 
 import { useEffect, useRef, useState } from 'react'
-import { rpc, useGym, withSession, type Brief, type DayData, type Lift, type Override, type ScheduleDay, type TodayData } from '../lib/api'
+import { rpc, withSession, type Brief, type Lift, type Override, type ScheduleDay, type TodayData } from '../lib/api'
 import { cap, longDay, num, shortDay } from '../lib/format'
-import { Empty, Failed, Loading, NoCoachData, Section, Updated } from '../components/TabStatus'
+import { useGym, useGymStore } from '../lib/useGym'
+import { Empty, Loading, Section, TabFrame } from '../components/TabStatus'
 import { LiftSwap } from '../components/LiftSwap'
 import { MuscleGuy } from '../components/MuscleGuy'
 import { SkillItems } from '../components/SkillItems'
-import { isSwappableDate } from '../lib/swap'
+import { isSwappableDate, repRange } from '../lib/swap'
 import { useDoneLifts } from '../lib/done'
 import { PrPanel, type PrLive } from '../components/PrPanel'
 import type { PrState } from '../lib/ranks'
@@ -24,23 +25,26 @@ import type { PrState } from '../lib/ranks'
  *  from chat between looks). */
 const FRESH_MS = 10_000
 
-export default function TodayTab() {
-  const { data, error, loading, reload, mutate } = useGym<TodayData>('gym_today', undefined, FRESH_MS)
-  const [sel, setSel] = useState<string | null>(null)
-  const done = useDoneLifts(data?.brief?.date ?? '', data?.today)
-  const [finished, setFinished] = useState(0)
-  // Schedule returned by a move, shown until Today reloads.
-  const [swapSched, setSwapSched] = useState<ScheduleDay[] | null>(null)
-  useEffect(() => { setSwapSched(null) }, [data])
-  if (error && !data) return <Failed message={error} onRetry={reload} />
-  if (data?.role === 'viewer') return <NoCoachData />
-  if (!data?.brief) return <Loading />
-  const b = data.brief
-  const lifting = b.day.kind === 'lift'
-  const goUp = b.session.filter(l => goesUp(l.call)).length
+export default function TodayTab({ active }: { active: boolean }) {
+  const q = useGym('gym_today', { active, maxAge: FRESH_MS })
+  return <TabFrame q={q} auto>{data => <Today data={data} patch={q.patch} active={active} />}</TabFrame>
+}
 
-  const total = b.session.length
-  const nDone = b.date === data.today ? b.session.filter(done.isDone).length : 0
+function Today({ data, patch, active }: {
+  data: TodayData; patch: (fn: (d: TodayData) => TodayData) => void; active: boolean
+}) {
+  const store = useGymStore()
+  const [sel, setSel] = useState<string | null>(null)
+  const b = data.brief
+  const isToday = b.date === data.today
+  const done = useDoneLifts(b.date, data.today)
+  const [finished, setFinished] = useState(0)
+
+  const lifting = b.day.kind === 'lift'
+  const todo = b.session.filter(l => l.call_kind !== 'skip')
+  const total = todo.length
+  const goUp = todo.filter(l => l.call_kind === 'up').length
+  const nDone = isToday ? todo.filter(done.isDone).length : 0
 
   function toggle(l: Lift) {
     if (!done.isDone(l) && nDone === total - 1) setFinished(n => n + 1)
@@ -52,9 +56,7 @@ export default function TodayTab() {
     : `${cap(b.day.kind)} day`
 
   return (
-    <div className="stack gym-tab">
-      <Updated at={data.updated_at} loading={loading} error={error} onReload={reload} auto />
-
+    <>
       <header className={`gym-hero${lifting && total ? ' gym-hero--guy' : ''}`}>
         {lifting && total > 0 && <MuscleGuy label={b.day.label} done={nDone} total={total} finished={finished} />}
         <p className="eyebrow">{longDay(b.date)}</p>
@@ -63,7 +65,7 @@ export default function TodayTab() {
           {headline}
           {b.tomorrow ? <span className="faint"> · tomorrow {b.tomorrow.label}</span> : null}
         </p>
-        <DayActions data={data} lifting={lifting} onDone={reload} />
+        <DayActions data={data} lifting={lifting} />
       </header>
 
       {lifting && (
@@ -71,14 +73,16 @@ export default function TodayTab() {
           {b.session.length === 0
             ? <Empty>No lifts scheduled.</Empty>
             : <ol className="gym-lifts">{b.session.map(l => (
-              <LiftRow key={l.sort_order} l={l} repFloor={data.rep_floor}
-                done={b.date === data.today ? { checked: done.isDone(l), onToggle: () => toggle(l) } : undefined}
-                pr={b.pr?.[l.exercise]}
-                live={b.date === data.today ? {
+              <LiftRow key={l.sort_order} l={l} repFloor={data.rep_floor} pr={b.pr?.[l.exercise]}
+                done={isToday && l.call_kind !== 'skip' ? { checked: done.isDone(l), onToggle: () => toggle(l) } : undefined}
+                live={isToday ? {
                   date: b.date, checked: done.isDone(l), onDone: () => toggle(l),
-                  onPr: pr => mutate(d => (d.brief ? { ...d, brief: { ...d.brief, pr } } : d)),
+                  onPr: pr => {
+                    patch(d => ({ ...d, brief: { ...d.brief, pr } }))
+                    store.invalidate('gym_today', 'gym_day', 'gym_ranks', 'gym_training')
+                  },
                 } : undefined}
-                swap={isSwappableDate(b.date, data.today) ? { date: b.date, onSession: s => mutate(d => withSession(d, b.date, s)) } : undefined} />
+                swap={isSwappableDate(b.date, data.today) ? { date: b.date, onSession: x => patch(d => withSession(d, b.date, x)) } : undefined} />
             ))}</ol>}
         </Section>
       )}
@@ -101,7 +105,7 @@ export default function TodayTab() {
       <Section title="Next 14 days">
         <div className="gym-strip-wrap">
           <ol className="gym-strip">
-            {(swapSched ?? data.schedule ?? []).map(s => (
+            {data.schedule.map(s => (
               <li key={s.on_date}>
                 <button type="button"
                   className={`gym-strip__day${s.on_date === data.today ? ' is-today' : ''}${s.override ? ` is-${s.override}` : ''}${s.note === 'moved' ? ' is-moved' : ''}${sel === s.on_date ? ' is-sel' : ''}`}
@@ -116,44 +120,45 @@ export default function TodayTab() {
             ))}
           </ol>
         </div>
-        {sel && data.today && (
-          <DayPreview key={sel} date={sel} today={data.today} repFloor={data.rep_floor}
+        {sel && (
+          <DayPreview key={sel} date={sel} today={data.today} repFloor={data.rep_floor} active={active}
             onClose={() => setSel(null)}
-            onChanged={sched => { if (sched) setSwapSched(sched); setSel(null); reload() }}
-            onRefresh={() => { setSwapSched(null); reload() }} />
+            onMoved={schedule => { patch(d => ({ ...d, schedule })); setSel(null) }} />
         )}
       </Section>
-    </div>
+    </>
   )
 }
 
 /** Tag for a day's override: the schedule is a queue, so a lift moved
  *  onto a date says "Moved here"; a lift on a normal off day is an extra
- *  lift day; a skip is a rest. */
+ *  lift day; a skip is a rest. 'auto' only records the plan as it was. */
 function dayTag(status: string | null | undefined, note: string | null | undefined): string | null {
   if (status === 'skip') return 'Rest'
-  if (status === 'lift') return note === 'moved' ? 'Moved here' : 'Extra lift day'
+  if (status === 'lift' && note !== 'auto') return note === 'moved' ? 'Moved here' : 'Extra lift day'
   return null
 }
 
-/** Read-only preview of another day, laid out like Today. */
-function DayPreview({ date, today, repFloor, onClose, onChanged, onRefresh }: {
-  date: string; today: string; repFloor?: number
-  onClose: () => void; onChanged: (sched: ScheduleDay[] | null) => void
-  /** Rest / undo on this date: Today re-fetches, the preview stays open. */
-  onRefresh: () => void
+/** Preview of another day, laid out like Today. */
+function DayPreview({ date, today, repFloor, active, onClose, onMoved }: {
+  date: string; today: string; repFloor: number; active: boolean
+  onClose: () => void
+  /** Its session is today's now; with the new schedule. */
+  onMoved: (schedule: ScheduleDay[]) => void
 }) {
-  const { data, error, loading, mutate, reload } = useGym<DayData>('gym_day', { p_date: date })
+  const { data, error, loading, patch } = useGym('gym_day', { args: { p_date: date }, active })
+  const store = useGymStore()
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => { ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [data])
+  const loaded = !!data
+  useEffect(() => { ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [loaded])
 
-  async function swap(b: Brief) {
+  async function doToday(b: Brief) {
     setBusy(true); setMsg(null)
     try {
-      const sched = await rpc<ScheduleDay[]>('gym_swap_day', { p_session: b.day.label, p_date: today })
-      onChanged(Array.isArray(sched) ? sched : null)
+      onMoved(await rpc<ScheduleDay[]>('gym_swap_day', { p_session: b.day.label, p_date: today }))
+      store.invalidate('gym_today', 'gym_day')
     } catch (e) { setMsg(e instanceof Error ? e.message : 'Failed') }
     finally { setBusy(false) }
   }
@@ -174,17 +179,16 @@ function DayPreview({ date, today, repFloor, onClose, onChanged, onRefresh }: {
             {dayTag(ov?.status, ov?.note) && <div className="gym-flags"><span className="gym-flag">{dayTag(ov?.status, ov?.note)}</span></div>}
             <div className="gym-actions">
               {lifting && ov?.status !== 'skip' && (
-                <button type="button" className="btn btn--primary btn--sm" disabled={busy} onClick={() => swap(b)}>Do this today</button>
+                <button type="button" className="btn btn--primary btn--sm" disabled={busy} onClick={() => doToday(b)}>Do this today</button>
               )}
-              <DayButtons date={date} override={ov ?? null} lifting={lifting} restLabel="Rest this day"
-                onDone={() => { void reload(); onRefresh() }} />
+              <DayButtons date={date} override={ov ?? null} lifting={lifting} restLabel="Rest this day" />
             </div>
             {msg && <p className="gym-err">{msg}</p>}
             {lifting && (b.session.length === 0
               ? <Empty>No lifts scheduled.</Empty>
               : <ol className="gym-lifts">{b.session.map(l => (
                 <LiftRow key={l.sort_order} l={l} repFloor={repFloor} pr={b.pr?.[l.exercise]}
-                  swap={isSwappableDate(b.date, today) ? { date: b.date, onSession: s => mutate(d => withSession(d, b.date, s)) } : undefined} />
+                  swap={isSwappableDate(b.date, today) ? { date: b.date, onSession: x => patch(d => withSession(d, b.date, x)) } : undefined} />
               ))}</ol>)}
             {!lifting && <Empty>{cap(b.day.kind)} day. Nothing to lift.</Empty>}
             <SkillItems items={b.skills} />
@@ -194,11 +198,14 @@ function DayPreview({ date, today, repFloor, onClose, onChanged, onRefresh }: {
   )
 }
 
-/** SQL appends the effort note: "go up · stop 1-2 reps short every set". */
-const goesUp = (call: string | null) => !!call?.startsWith('go up')
+/** The line under the target. "Same weight" says what to beat instead. */
+function callText(l: Lift): string {
+  if (l.call_kind !== 'same' || !l.top_reps) return cap(l.call)
+  return `Beat ${l.top_reps}${l.call_note ? ` · ${l.call_note}` : ''}`
+}
 
 function LiftRow({ l, repFloor, swap, done, pr, live }: {
-  l: Lift; repFloor?: number
+  l: Lift; repFloor: number
   /** Lifts with PR milestones only. */
   pr?: PrState
   /** Today only: lets the PR part act. */
@@ -208,12 +215,9 @@ function LiftRow({ l, repFloor, swap, done, pr, live }: {
   /** Today only: device-local check-off; checked rows collapse to the name. */
   done?: { checked: boolean; onToggle: () => void }
 }) {
-  const aim = l.target_lb !== null && l.target_lb !== undefined
-    ? `${num(l.target_lb, Number(l.target_lb) % 1 ? 1 : 0)} lb, ${l.rep_low ?? repFloor ?? 8}+ reps`
-    : null
-  const range = l.rep_low != null && l.rep_high != null ? `${l.rep_low}–${l.rep_high} reps` : null
-  const head = [l.sets ? `${l.sets} sets` : null, range].filter(Boolean).join(' · ')
-  const call = l.call === 'same weight, beat reps' && l.top_reps ? `Beat ${l.top_reps}` : cap(l.call)
+  const skip = l.call_kind === 'skip'
+  const aim = l.target_lb !== null && `${num(l.target_lb, Number(l.target_lb) % 1 ? 1 : 0)} lb, ${l.rep_low ?? repFloor}+ reps`
+  const head = !skip && [l.sets && `${l.sets} sets`, repRange(l.rep_low, l.rep_high)].filter(Boolean).join(' · ')
   const checked = !!done?.checked
   const name = (
     <span className="gym-lift__name">
@@ -244,20 +248,25 @@ function LiftRow({ l, repFloor, swap, done, pr, live }: {
     )
   }
   return (
-    <li className="gym-lift">
+    <li className={`gym-lift${skip ? ' is-skip' : ''}`}>
       <div className={`gym-lift__head${box ? ' gym-lift__head--check' : ''}`}>
         {box}
         {name}
-        {head ? <span className="faint gym-num gym-lift__sets">{head}</span> : null}
+        {head && <span className="faint gym-num gym-lift__sets">{head}</span>}
       </div>
       <p className="faint gym-small">{[cap(l.muscle), l.slot_position].filter(Boolean).join(' · ')}</p>
       {aim && <p className="gym-lift__aim">{aim}</p>}
-      {l.call && <p className={goesUp(l.call) ? 'gym-lift__call is-up' : 'gym-lift__call'}>{call}</p>}
-      {pr && <PrPanel exercise={l.exercise} p={pr} live={live} />}
+      <p className={`gym-lift__call${l.call_kind === 'up' ? ' is-up' : ''}`}>{callText(l)}</p>
+      {pr && !skip && <PrPanel exercise={l.exercise} p={pr} live={live} />}
       {l.last_sets && (
         <p className="gym-small">
           <span className="faint">Last{l.last_date ? ` ${shortDay(l.last_date)}` : ''}:</span> <span className="gym-num">{l.last_sets}</span>
           {l.last_setting ? <span className="faint"> · setting {l.last_setting}</span> : null}
+        </p>
+      )}
+      {l.other_sets && l.other_date && (
+        <p className="gym-small">
+          <span className="faint">At {l.other_gym ?? 'another gym'} {shortDay(l.other_date)}:</span> <span className="gym-num">{l.other_sets}</span>
         </p>
       )}
       {(l.pain_last_time || l.light_headed_before || l.plateaued) && (
@@ -276,13 +285,12 @@ function LiftRow({ l, repFloor, swap, done, pr, live }: {
   )
 }
 
-function DayActions({ data, lifting, onDone }: { data: TodayData; lifting: boolean; onDone: () => void }) {
-  const ov = data.override ?? null
-  if (!data.today) return null
+function DayActions({ data, lifting }: { data: TodayData; lifting: boolean }) {
+  const ov = data.override
   return (
     <div className="gym-actions">
       {dayTag(ov?.status, ov?.note) && <span className="gym-flag">{dayTag(ov?.status, ov?.note)}</span>}
-      <DayButtons date={data.today} override={ov} lifting={lifting} restLabel="Rest today" allowLift onDone={onDone} />
+      <DayButtons date={data.today} override={ov} lifting={lifting} restLabel="Rest today" allowLift />
     </div>
   )
 }
@@ -291,19 +299,19 @@ function DayActions({ data, lifting, onDone }: { data: TodayData; lifting: boole
  *  Rest (gym_set_day 'skip' pushes the queue back one lift day), moved
  *  ones included. A rested day gets Undo rest, a moved day Undo move, an
  *  extra lift day Undo; all 'clear'. */
-function DayButtons({ date, override: ov, lifting, restLabel, allowLift, onDone }: {
+function DayButtons({ date, override: ov, lifting, restLabel, allowLift }: {
   date: string; override: Override | null; lifting: boolean; restLabel: string
   /** Today only: "Lift today" on a plain rest day. */
   allowLift?: boolean
-  onDone: () => void
 }) {
+  const store = useGymStore()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
   async function act(action: 'skip' | 'lift' | 'clear') {
     if (action === 'skip' && !window.confirm(`Rest ${longDay(date)}? Every later lift day moves back one.`)) return
     setBusy(true); setErr(null)
-    try { await rpc('gym_set_day', { p_action: action, p_date: date }); onDone() }
+    try { await rpc('gym_set_day', { p_action: action, p_date: date }); store.invalidate('gym_today', 'gym_day') }
     catch (e) { setErr(e instanceof Error ? e.message : 'Failed') }
     finally { setBusy(false) }
   }
@@ -316,7 +324,7 @@ function DayButtons({ date, override: ov, lifting, restLabel, allowLift, onDone 
       ) : lifting ? (
         <>
           <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('skip')}>{restLabel}</button>
-          {ov && <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('clear')}>{ov.note === 'moved' ? 'Undo move' : 'Undo'}</button>}
+          {ov && ov.note !== 'auto' && <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('clear')}>{ov.note === 'moved' ? 'Undo move' : 'Undo'}</button>}
         </>
       ) : ov ? (
         <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('clear')}>Undo</button>

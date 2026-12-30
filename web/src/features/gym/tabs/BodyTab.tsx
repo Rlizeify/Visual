@@ -1,46 +1,54 @@
 // Body: weigh-in on top (tap the change stat to cycle 1 / 2 / 4 weeks),
-// weight chart (daily dots, 7-day average broken across gaps, weekly gain
-// band; presets 1W–All, pinch/drag to zoom), this week's review card, and
+// weight chart (daily dots, 7-day average broken across gaps, goal band
+// for the phase; presets 1W–All, pinch/drag to zoom), this week's review card, and
 // tape measurements (latest, per-site charts, Navy body-fat estimate, add form).
 
 import { useMemo, useState, type FormEvent } from 'react'
-import { logMeasurements, rpc, useGym, type BodyData, type LatestMeasure, type MeasureEntry, type Measurements, type WeekReview } from '../lib/api'
+import { logMeasurements, rpc, type BodyData, type LatestMeasure, type MeasureEntry, type Measurements, type WeekReview } from '../lib/api'
 import { addDays, cap, dayNum, isoFromDay, monthDay, num, shortDay, signedPct } from '../lib/format'
 import LineChart, { stepDigits, type BandPt } from '../components/LineChart'
-import { Empty, Failed, Loading, NoCoachData, Section, Updated } from '../components/TabStatus'
+import { Empty, Section, TabFrame } from '../components/TabStatus'
+import Segmented from '../../../components/Segmented'
+import { readStored, writeStored } from '../../../lib/storage'
+import { useGym, useGymStore } from '../lib/useGym'
 import {
   CHANGE_WEEKS, DEFAULT_RANGE, GAP_DAYS, MIN_SPAN, RANGES, avgChangePct, changeLabel, dropAvgInGaps, goalLabel,
-  isChangeWeeks, isRange, nextChangeWeeks, presetView, readPref, writePref, type ChangeWeeks, type RangeKey, type View,
+  isChangeWeeks, isRange, nextChangeWeeks, presetView, type ChangeWeeks, type RangeKey, type View,
 } from '../lib/weightChart'
 
 const RANGE_KEY = 'mheu_gym_weight_range'
 const CHANGE_KEY = 'mheu_gym_change_weeks'
 
-export default function BodyTab() {
-  const { data, error, loading, reload, mutate } = useGym<BodyData>('gym_body')
-  const [range, setRangeState] = useState<RangeKey>(() => { const v = readPref(RANGE_KEY); return isRange(v) ? v : DEFAULT_RANGE })
-  const [weeks, setWeeksState] = useState<ChangeWeeks>(() => { const v = Number(readPref(CHANGE_KEY)); return isChangeWeeks(v) ? v : CHANGE_WEEKS[0] })
+const RANGE_CHOICES = RANGES.map(r => ({ value: r.key, label: r.label }))
+
+export default function BodyTab({ active }: { active: boolean }) {
+  const q = useGym('gym_body', { active })
+  return <TabFrame q={q}>{data => <Body data={data} patch={q.patch} />}</TabFrame>
+}
+
+function Body({ data, patch }: { data: BodyData; patch: (fn: (d: BodyData) => BodyData) => void }) {
+  const today = data.today
+  const [range, setRangeState] = useState<RangeKey>(() => { const v = readStored(RANGE_KEY); return isRange(v) ? v : DEFAULT_RANGE })
+  const [weeks, setWeeksState] = useState<ChangeWeeks>(() => { const v = Number(readStored(CHANGE_KEY)); return isChangeWeeks(v) ? v : CHANGE_WEEKS[0] })
   // A pinch/drag window; null = the preset's window.
   const [zoomed, setZoomed] = useState<View | null>(null)
 
-  const setRange = (k: RangeKey) => { setRangeState(k); setZoomed(null); writePref(RANGE_KEY, k) }
-  const cycleWeeks = () => setWeeksState(w => { const n = nextChangeWeeks(w); writePref(CHANGE_KEY, String(n)); return n })
+  const setRange = (k: RangeKey) => { setRangeState(k); setZoomed(null); writeStored(RANGE_KEY, k) }
+  const cycleWeeks = () => setWeeksState(w => { const n = nextChangeWeeks(w); writeStored(CHANGE_KEY, String(n)); return n })
 
   const series = useMemo(() => {
-    if (!data?.trend || !data.today) return null
     const dots = data.trend.filter(t => t.w !== null).map(t => ({ d: t.d, y: Number(t.w) }))
     const weighIns = dots.map(p => p.d)
     // No 7-day average across a weigh-in gap of more than a week.
     const avg = dropAvgInGaps(data.trend.filter(t => t.avg7 !== null).map(t => ({ d: t.d, y: Number(t.avg7) })), weighIns)
     const firstDay = Math.min(...[...dots, ...avg].map(p => dayNum(p.d)))
     return { dots, avg, weighIns, firstDay }
-  }, [data])
+  }, [data.trend])
 
   const chart = useMemo(() => {
-    if (!series || !data?.today) return null
     const days = RANGES.find(r => r.key === range)!.days
-    const start = Number.isFinite(days) ? addDays(data.today, -days) : '0000-00-00'
-    const preset = presetView(series.weighIns, data.today, days)
+    const start = Number.isFinite(days) ? addDays(today, -days) : '0000-00-00'
+    const preset = presetView(series.weighIns, today, days)
 
     // Target band: from the later of the range start and the current
     // targets' start, the 7-day average grows low..high % per week.
@@ -50,7 +58,7 @@ export default function BodyTab() {
     if (b && line.length) {
       const from = data.targets?.effective_from && data.targets.effective_from > start ? data.targets.effective_from : start
       const anchor = line.find(p => p.d >= from) ?? line[line.length - 1]
-      const a0 = dayNum(anchor.d), a1 = dayNum(data.today)
+      const a0 = dayNum(anchor.d), a1 = dayNum(today)
       if (a1 > a0) {
         const step = Math.max(1, Math.round((a1 - a0) / 40))
         for (let n = a0; n <= a1; n += step) {
@@ -59,21 +67,16 @@ export default function BodyTab() {
         }
         if (dayNum(band[band.length - 1].d) !== a1) {
           const wk = (a1 - a0) / 7
-          band.push({ d: data.today, lo: anchor.y * (1 + b.low_pct / 100) ** wk, hi: anchor.y * (1 + b.high_pct / 100) ** wk })
+          band.push({ d: today, lo: anchor.y * (1 + b.low_pct / 100) ** wk, hi: anchor.y * (1 + b.high_pct / 100) ** wk })
         }
       } else band = []
     }
     return { preset, band }
-  }, [series, data, range])
+  }, [series, data.band, data.targets, today, range])
 
-  if (error && !data) return <Failed message={error} onRetry={reload} />
-  if (data?.role === 'viewer') return <NoCoachData />
-  if (!data?.trend || !data.today || !series || !chart) return <Loading />
-
-  const today = data.today
   const byDate = new Map(data.trend.map(t => [t.d, t]))
   const latest = [...data.trend].reverse().find(t => t.w !== null)
-  const week = data.this_week ?? data.weekly?.[0] ?? null
+  const week = data.this_week
   const weighedToday = byDate.get(today)?.w ?? null
   const thisYear = Number(today.slice(0, 4))
   const change = weeks === 1 ? week?.pct_change ?? null : avgChangePct(series.avg, weeks)
@@ -82,9 +85,7 @@ export default function BodyTab() {
   const zoomMax = dayNum(today)
 
   return (
-    <div className="stack gym-tab">
-      <Updated at={data.updated_at} loading={loading} onReload={reload} />
-
+    <>
       <Section title="Weigh-in">
         <div className="gym-stats">
           <div className="gym-stat">
@@ -101,22 +102,12 @@ export default function BodyTab() {
             <span className="gym-stat__label">{changeLabel(weeks)}{goal ? ` · goal ${goal}` : ''}</span>
           </button>
         </div>
-        <WeighIn logged={weighedToday} onDone={reload} />
+        <WeighIn logged={weighedToday} />
         {week?.calorie_call && <p className="gym-call"><span className="faint">Calorie call:</span> {week.calorie_call}</p>}
       </Section>
 
       <Section title="Weight">
-        <div className="gym-seg gym-seg--tight" role="radiogroup" aria-label="Range">
-          {RANGES.map(r => {
-            const on = range === r.key && !zoomed
-            return (
-              <button key={r.key} type="button" role="radio" aria-checked={on}
-                className={`gym-seg__btn${on ? ' is-on' : ''}`} onClick={() => setRange(r.key)}>
-                {r.label}
-              </button>
-            )
-          })}
-        </div>
+        <Segmented label="Range" options={RANGE_CHOICES} value={zoomed ? null : range} onChange={setRange} />
         {!view ? <div className="gym-empty-chart faint">No weigh-ins in this range.</div> : (
           <LineChart
             dots={series.dots}
@@ -126,7 +117,7 @@ export default function BodyTab() {
             breakGapDays={GAP_DAYS}
             zoom={{ min: series.firstDay, max: zoomMax, minSpan: MIN_SPAN, onView: setZoomed, onReset: () => setZoomed(null) }}
             yLabel={(v, step) => num(v, stepDigits(step))}
-            ariaLabel="Body weight with 7-day average and weekly gain band. Pinch or drag to zoom, double-tap to reset."
+            ariaLabel="Body weight with 7-day average and this phase's goal band. Pinch or drag to zoom, double-tap to reset."
             readout={d => {
               const t = byDate.get(d)
               return (
@@ -142,7 +133,7 @@ export default function BodyTab() {
         <p className="gym-legend faint">
           <span><i className="gym-legend__dot" /> daily</span>
           <span><i className="gym-legend__line" /> 7-day avg</span>
-          {chart.band.length > 0 && <span><i className="gym-legend__band" /> +{data.band?.low_pct}–{data.band?.high_pct}%/wk</span>}
+          {data.band && chart.band.length > 0 && <span><i className="gym-legend__band" /> goal {goalLabel(data.band.low_pct, data.band.high_pct)} a week</span>}
         </p>
       </Section>
 
@@ -150,15 +141,14 @@ export default function BodyTab() {
         {!week ? <Empty>No weeks yet.</Empty> : <WeekCard w={week} thisYear={thisYear} />}
       </Section>
 
-      {data.measurements && (
-        <MeasurementsSection m={data.measurements} today={today} thisYear={thisYear}
-          onSaved={m => mutate(d => ({ ...d, measurements: m }))} />
-      )}
-    </div>
+      <MeasurementsSection m={data.measurements} today={today} thisYear={thisYear}
+        onSaved={measurements => patch(d => ({ ...d, measurements }))} />
+    </>
   )
 }
 
-function WeighIn({ logged, onDone }: { logged: number | null; onDone: () => void }) {
+function WeighIn({ logged }: { logged: number | null }) {
+  const store = useGymStore()
   const [editing, setEditing] = useState(false)
   const [val, setVal] = useState('')
   const [busy, setBusy] = useState(false)
@@ -171,7 +161,8 @@ function WeighIn({ logged, onDone }: { logged: number | null; onDone: () => void
     setBusy(true); setErr(null)
     try {
       await rpc('gym_log_weight', { p_weight_lb: n })
-      setVal(''); setEditing(false); onDone()
+      setVal(''); setEditing(false)
+      store.invalidate('gym_body', 'gym_today', 'gym_ranks')
     } catch (e2) { setErr(e2 instanceof Error ? e2.message : 'Failed') }
     finally { setBusy(false) }
   }

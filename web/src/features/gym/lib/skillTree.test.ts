@@ -4,16 +4,16 @@ import type { SkillNode, SkillTrack } from './api'
 
 const n = (id: number, step: number, extra: Partial<SkillNode> = {}): SkillNode => ({
   id, step, exercise: `Ex ${id}`, goal: '3×10', status: 'locked', mastered_on: null, mastered_by: null,
-  last_date: null, last_sets: null, best_sets: null, cues: null, ...extra,
+  last_date: null, last_sets: null, best_sets: null, cues: null, requires: null, ...extra,
 })
-const t = (id: number, name: string, area: SkillTrack['area'], nodes: SkillNode[], requires: SkillTrack['requires'] = []): SkillTrack =>
-  ({ id, name, area, description: null, cues: null, days: null, requires, nodes })
+const t = (id: number, name: string, area: SkillTrack['area'], nodes: SkillNode[]): SkillTrack =>
+  ({ id, name, area, description: null, cues: null, days: null, requires: null, nodes })
 
 describe('buildGraph', () => {
-  it('derives root, step and track-level gate edges', () => {
+  it('derives root, step and gate edges', () => {
     const g = buildGraph([
       t(1, 'Pull-up', 'pull', [n(1, 1, { mastered_on: '2026-11-01' }), n(2, 2, { status: 'current' }), n(3, 3)]),
-      t(2, 'Front lever', 'pull', [n(10, 1), n(11, 2)], [{ node_id: 2, track: 'Pull-up', exercise: 'Pull-up', goal: '3×10', mastered: false }]),
+      t(2, 'Front lever', 'pull', [n(10, 1, { requires: [2] }), n(11, 2)]),
     ])
     const e = g.edges.map(x => `${x.from}>${x.to}:${x.kind}`).sort()
     expect(e).toEqual(['1>2:step', '10>11:step', '2>10:gate', '2>3:step', `${ROOT}>1:root`].sort())
@@ -21,11 +21,11 @@ describe('buildGraph', () => {
     expect(g.missing('10')).toEqual(['2'])
     expect(g.nodes.get('1')!.status).toBe('mastered')
   })
-  it('uses per-step requires when the payload has them (any step)', () => {
+  it('gates any step, not just the first', () => {
     const g = buildGraph([
       t(1, 'Pull-up', 'pull', [n(3, 1, { requires: [] })]),
       t(2, 'Dip', 'push', [n(24, 1, { requires: [] })]),
-      t(3, 'Muscle-up', 'pull', [n(30, 1, { requires: [] }), n(31, 2, { requires: ['3', '24'] })]),
+      t(3, 'Muscle-up', 'pull', [n(30, 1, { requires: [] }), n(31, 2, { requires: [3, 24] })]),
     ])
     expect(g.edges.filter(e => e.kind === 'gate').map(e => `${e.from}>${e.to}`).sort()).toEqual(['24>31', '3>31'])
     expect(g.nodes.get('31')!.requires).toEqual(['30', '3', '24'])
@@ -36,7 +36,7 @@ describe('layout', () => {
   it('puts step 1 nearest the root and gates as curves', () => {
     const g = buildGraph([
       t(1, 'Pull-up', 'pull', [n(1, 1), n(2, 2)]),
-      t(2, 'Push-up', 'push', [n(5, 1)], [{ node_id: 2, track: 'Pull-up', exercise: '', goal: null, mastered: false }]),
+      t(2, 'Push-up', 'push', [n(5, 1, { requires: [2] })]),
     ])
     const l = layoutTree(g)
     const r = (id: string) => Math.hypot(l.pos.get(id)!.x, l.pos.get(id)!.y)

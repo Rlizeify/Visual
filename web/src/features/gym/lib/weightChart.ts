@@ -100,18 +100,15 @@ export function avgChangePct(avg: readonly { d: string; y: number }[], weeks: nu
   return (last.y / best.y - 1) * 100
 }
 
-/** "+0.25–0.5%" for a week; "+0.5–1.0%" for 2 weeks (goal scaled). */
-export function goalLabel(lowPct: number, highPct: number, weeks: number): string {
-  if (weeks === 1) return `+${lowPct}–${highPct}%`
-  return `+${(lowPct * weeks).toFixed(1)}–${(highPct * weeks).toFixed(1)}%`
+/** The week's goal band, scaled to `weeks`: "+0.25 to +0.5%" on a bulk,
+ *  "−1 to −0.5%" on a cut. */
+export function goalLabel(lowPct: number, highPct: number, weeks = 1): string {
+  const one = (n: number) => {
+    const v = n * weeks
+    const abs = weeks === 1 ? String(Math.abs(v)) : Math.abs(v).toFixed(1)
+    return `${v > 0 ? '+' : v < 0 ? '−' : ''}${abs}`
+  }
+  return `${one(lowPct)} to ${one(highPct)}%`
 }
 
 export const changeLabel = (weeks: number) => (weeks === 1 ? 'this week' : `${weeks} weeks`)
-
-/** localStorage, never throwing (private mode, disabled storage). */
-export function readPref(key: string): string | null {
-  try { return localStorage.getItem(key) } catch { return null }
-}
-export function writePref(key: string, value: string): void {
-  try { localStorage.setItem(key, value) } catch { /* storage unavailable */ }
-}

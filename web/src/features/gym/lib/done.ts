@@ -4,6 +4,7 @@
 // for days before today are dropped on load.
 
 import { useCallback, useEffect, useState } from 'react'
+import { readStored, writeStored } from '../../../lib/storage'
 import { dayNum } from './format'
 
 const PREFIX = 'mheu_gym_done:'
@@ -49,13 +50,8 @@ export function parseDone(raw: string | null): DoneMap {
 /** Check-offs for `date`; prunes older days once `today` is known. */
 export function useDoneLifts(date: string, today: string | undefined) {
   const key = PREFIX + date
-  const [map, setMap] = useState<DoneMap>(() => {
-    try { return parseDone(localStorage.getItem(key)) } catch { return {} }
-  })
-
-  useEffect(() => {
-    try { setMap(parseDone(localStorage.getItem(key))) } catch { setMap({}) }
-  }, [key])
+  const [map, setMap] = useState<DoneMap>(() => parseDone(readStored(key)))
+  useEffect(() => { setMap(parseDone(readStored(key))) }, [key])
 
   useEffect(() => {
     if (!today) return
@@ -68,10 +64,7 @@ export function useDoneLifts(date: string, today: string | undefined) {
   const toggle = useCallback((l: DoneSlot) => {
     setMap(m => {
       const next = toggleDone(m, l)
-      try {
-        if (Object.keys(next).length) localStorage.setItem(key, JSON.stringify(next))
-        else localStorage.removeItem(key)
-      } catch { /* private mode: still works until reload */ }
+      writeStored(key, Object.keys(next).length ? JSON.stringify(next) : null)
       return next
     })
   }, [key])

@@ -4,15 +4,20 @@
 // workout log (holds show seconds; skill work in teal).
 
 import { useMemo, useState } from 'react'
-import { useGym, type BoardExercise, type LoggedSet, type Session, type TrainingData } from '../lib/api'
+import { type BoardExercise, type LoggedSet, type Session, type TrainingData } from '../lib/api'
 import { cap, monthDay, num, shortDay } from '../lib/format'
 import LineChart from '../components/LineChart'
-import { Empty, Failed, Loading, NoCoachData, Section, Updated } from '../components/TabStatus'
+import { Empty, Section, TabFrame } from '../components/TabStatus'
+import { useGym } from '../lib/useGym'
 
 const POSITIONS = ['lengthened', 'shortened', 'neutral']
 
-export default function TrainingTab() {
-  const { data, error, loading, reload } = useGym<TrainingData>('gym_training')
+export default function TrainingTab({ active }: { active: boolean }) {
+  const q = useGym('gym_training', { active })
+  return <TabFrame q={q}>{data => <Training data={data} />}</TabFrame>
+}
+
+function Training({ data }: { data: TrainingData }) {
   const [open, setOpen] = useState<number | null>(null)
   const [logCount, setLogCount] = useState(10)
   const [muscle, setMuscle] = useState('all')
@@ -20,30 +25,24 @@ export default function TrainingTab() {
 
   const sessionsBy = useMemo(() => {
     const m = new Map<number, Session[]>()
-    for (const s of data?.sessions ?? []) {
+    for (const s of data.sessions) {
       const a = m.get(s.exercise_id) ?? []
       a.push(s)
       m.set(s.exercise_id, a)
     }
     return m
-  }, [data])
+  }, [data.sessions])
 
-  if (error && !data) return <Failed message={error} onRetry={reload} />
-  if (data?.role === 'viewer') return <NoCoachData />
-  if (!data?.board) return <Loading />
-  const thisYear = data.today ? Number(data.today.slice(0, 4)) : undefined
+  const thisYear = Number(data.today.slice(0, 4))
   const board = data.board
     .filter(m => muscle === 'all' || m.muscle.toLowerCase() === muscle.toLowerCase())
     .map(m => position === 'all' ? m : { ...m, exercises: m.exercises.filter(e => (e.position_key ?? 'none') === position) })
     .filter(m => m.exercises.length > 0)
-  const muscles = data.filters?.muscles ?? [...new Set(data.board.map(m => m.muscle))]
-  const positions = data.filters?.positions ?? ['lengthened', 'neutral', 'shortened', 'none']
-  const workouts = data.workouts ?? []
+  const { muscles, positions } = data.filters
+  const workouts = data.workouts
 
   return (
-    <div className="stack gym-tab">
-      <Updated at={data.updated_at} loading={loading} onReload={reload} />
-
+    <>
       <div className="gym-filters">
         <label>
           Muscle
@@ -91,7 +90,7 @@ export default function TrainingTab() {
       </Section>
 
       <Section title="Pain notes, last 60 days">
-        {!data.pain?.length ? <Empty>No pain logged.</Empty> : (
+        {!data.pain.length ? <Empty>No pain logged.</Empty> : (
           <ul className="gym-list">
             {data.pain.map((p, i) => (
               <li key={i} className="gym-list__row">
@@ -118,7 +117,7 @@ export default function TrainingTab() {
                     <li key={x.exercise_id}>
                       <p className={x.is_skill ? 'gym-skill-text' : undefined}>
                         {x.name}
-                        {x.comparable === false && <span className="gym-flag">not comparable</span>}
+                        {x.comparable === false && <span className="gym-flag">other machine</span>}
                         {x.increase_next && <span className="gym-flag is-pos">go up next</span>}
                       </p>
                       <p className="gym-num gym-small">{x.sets.map(setText).join(', ') || '–'}</p>
@@ -136,7 +135,7 @@ export default function TrainingTab() {
           </div>
         )}
       </Section>
-    </div>
+    </>
   )
 }
 
@@ -156,7 +155,8 @@ function setText(s: LoggedSet): string {
 function ExerciseItem({ e, open, onToggle, sessions, thisYear }: {
   e: BoardExercise; open: boolean; onToggle: () => void; sessions: Session[]; thisYear?: number
 }) {
-  const pts = sessions.filter(s => s.score !== null).map(s => ({ d: s.d, y: Number(s.score) }))
+  // Another gym's machine isn't the same weight: listed, never charted.
+  const pts = sessions.filter(s => s.comparable && s.score !== null).map(s => ({ d: s.d, y: Number(s.score) }))
   const byDate = new Map(sessions.map(s => [s.d, s]))
   return (
     <li className={`gym-ex${e.is_current ? ' is-current' : ''}`}>
@@ -190,7 +190,7 @@ function ExerciseItem({ e, open, onToggle, sessions, thisYear }: {
             <ul className="gym-list">
               {[...sessions].reverse().map(s => (
                 <li key={s.d} className="gym-list__row">
-                  <span>{shortDay(s.d)} <span className="faint">· {s.sets} sets</span></span>
+                  <span>{shortDay(s.d)} <span className="faint">· {s.sets} sets{s.comparable ? '' : ' · other machine'}</span></span>
                   <span className="gym-num">{s.best_set ?? ''}{s.e1rm != null && <span className="faint"> · e1RM {num(s.e1rm, 1)}</span>}</span>
                 </li>
               ))}

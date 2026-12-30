@@ -2,37 +2,26 @@
 // their road to 315, muscle groups, badges, and the eight tiers. One call
 // (gym_ranks) plus today's brief for the milestones.
 
-import { useEffect, useRef, useState } from 'react'
-import { useGym, type TodayData } from '../lib/api'
+import { useState } from 'react'
 import { shortDay } from '../lib/format'
 import { TIERS, badgeSrc, emblemSrc, lifterLine, sceneSrc, type Rank, type RankedLift, type RanksData } from '../lib/ranks'
-import { Failed, Loading, NoCoachData, Section, Updated } from '../components/TabStatus'
+import { Section, TabFrame } from '../components/TabStatus'
+import { useGym } from '../lib/useGym'
 import { PrRoad } from '../components/PrPanel'
 import { RankMoment, type Moment } from '../components/RankMoment'
 
 export default function RanksTab({ active }: { active: boolean }) {
-  const { data, error, loading, reload } = useGym<RanksData>('gym_ranks')
-  const today = useGym<TodayData>('gym_today')
+  const q = useGym('gym_ranks', { active })
+  return <TabFrame q={q} auto>{data => <Ranks data={data} active={active} />}</TabFrame>
+}
+
+function Ranks({ data, active }: { data: RanksData; active: boolean }) {
+  const pr = useGym('gym_today', { active }).data?.brief?.pr
   const [show, setShow] = useState<Moment | null>(null)
-
-  // Tabs stay mounted: a PR tapped on Today must show here on the way back.
-  const first = useRef(true)
-  const { reload: reloadToday } = today
-  useEffect(() => {
-    if (first.current) { first.current = false; return }
-    if (active) { void reload(); void reloadToday() }
-  }, [active, reload, reloadToday])
-
-  if (error && !data) return <Failed message={error} onRetry={reload} />
-  if (data?.role === 'viewer') return <NoCoachData />
-  if (!data?.overall) return <Loading />
   const o = data.overall
-  const pr = today.data?.brief?.pr
 
   return (
-    <div className="stack gym-tab">
-      <Updated at={data.updated_at} loading={loading} error={error} onReload={reload} auto />
-
+    <>
       <header className={`rank-hero rank-c${o.tier}`}>
         <img className="rank-hero__scene" src={sceneSrc(o.tier)} alt="" width={720} height={900} />
         <img className="rank-hero__emblem" src={emblemSrc(o.tier, o.div)} alt="" width={440} height={440} />
@@ -43,7 +32,7 @@ export default function RanksTab({ active }: { active: boolean }) {
 
       <Section title="Barbell lifts">
         <ul className="rank-list">
-          {data.lifts?.map(l => (
+          {data.lifts.map(l => (
             <li key={l.exercise}>
               <RankRow name={l.label} l={l} />
               {pr?.[l.exercise] && (
@@ -59,12 +48,12 @@ export default function RanksTab({ active }: { active: boolean }) {
 
       <Section title="Muscle groups">
         <p className="faint gym-small">Your best lift in each group sets its rank.</p>
-        <ul className="rank-list">{data.groups?.map(g => <li key={g.group}><RankRow name={g.group} l={g} withLift /></li>)}</ul>
+        <ul className="rank-list">{data.groups.map(g => <li key={g.group}><RankRow name={g.group} l={g} withLift /></li>)}</ul>
       </Section>
 
       <Section title="Badges">
         <ul className="rank-badges">
-          {data.badges?.map(b => (
+          {data.badges.map(b => (
             <li key={b.key} className={`${b.earned_on ? '' : 'is-locked'}${b.note ? ' is-wide' : ''}`}>
               <img src={badgeSrc(b.key)} alt="" width={330} height={330} loading="lazy" />
               <span className="rank-badges__name">{b.name}</span>
@@ -104,7 +93,7 @@ export default function RanksTab({ active }: { active: boolean }) {
       </details>
 
       {show && <RankMoment m={show} onClose={() => setShow(null)} />}
-    </div>
+    </>
   )
 }
 

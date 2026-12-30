@@ -1,12 +1,15 @@
 // /gym — coach dashboard. Five tabs (bottom bar on phones, top row on
 // wider screens), each reading one owner-gated gym_* function. Tabs stay
-// mounted once opened so switching between sets doesn't refetch; each
-// gets `active` so page-wide effects (the skill tree's scroll lock) stop
-// while it's hidden.
+// mounted once opened, so switching between sets keeps their place; each
+// gets `active`, so a hidden one doesn't load or lock the page scroll.
+// They share one data store (lib/useGym.tsx).
 
 import { useEffect, useState, type ComponentType } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Icon, type IconName } from '../../app/icons'
+import ErrorBoundary from '../../components/ErrorBoundary'
+import { Failed } from './components/TabStatus'
+import { GymData } from './lib/useGym'
 import TodayTab from './tabs/TodayTab'
 import SkillsTab from './tabs/SkillsTab'
 import BodyTab from './tabs/BodyTab'
@@ -50,21 +53,27 @@ export default function GymPage() {
   const select = (k: TabKey) => setParams(k === 'today' ? {} : { tab: k }, { replace: true })
 
   return (
-    <main className="page gym">
-      <div className="container gym__inner">
-        <nav className="gym-tabs" aria-label="Gym sections">
-          {TABS.map(t => (
-            <button key={t.key} type="button" className={`gym-tabs__btn${tab === t.key ? ' is-on' : ''}`}
-              aria-current={tab === t.key ? 'page' : undefined} onClick={() => select(t.key)}>
-              <Icon name={t.icon} size={20} />
-              <span>{t.label}</span>
-            </button>
+    <GymData>
+      <main className="page gym">
+        <div className="container gym__inner">
+          <nav className="gym-tabs" aria-label="Gym sections">
+            {TABS.map(t => (
+              <button key={t.key} type="button" className={`gym-tabs__btn${tab === t.key ? ' is-on' : ''}`}
+                aria-current={tab === t.key ? 'page' : undefined} onClick={() => select(t.key)}>
+                <Icon name={t.icon} size={20} />
+                <span>{t.label}</span>
+              </button>
+            ))}
+          </nav>
+          {TABS.map(({ key, Comp }) => opened.has(key) && (
+            <div key={key} hidden={tab !== key}>
+              <ErrorBoundary fallback={retry => <Failed message="something on it broke" onRetry={retry} />}>
+                <Comp active={tab === key} />
+              </ErrorBoundary>
+            </div>
           ))}
-        </nav>
-        {TABS.map(({ key, Comp }) => opened.has(key) && (
-          <div key={key} hidden={tab !== key}><Comp active={tab === key} /></div>
-        ))}
-      </div>
-    </main>
+        </div>
+      </main>
+    </GymData>
   )
 }

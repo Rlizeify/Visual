@@ -4,6 +4,7 @@
 
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { useBodyScrollLock } from '../../../lib/swipeToDismiss'
 import { TIERS, emblemSrc, sceneSrc } from '../lib/ranks'
 
 export interface MomentRank { tier: number; div: string }
@@ -23,11 +24,10 @@ export function RankMoment({ m, onClose }: { m: Moment; onClose: () => void }) {
   const btn = useRef<HTMLButtonElement>(null)
   const close = useRef(onClose)
   close.current = onClose
+  useBodyScrollLock()
 
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null
-    const overflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
     btn.current?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close.current()
@@ -36,7 +36,6 @@ export function RankMoment({ m, onClose }: { m: Moment; onClose: () => void }) {
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
-      document.body.style.overflow = overflow
       back?.focus?.({ preventScroll: true })
     }
   }, [])

@@ -10,6 +10,7 @@
 // wheel pans, double-click resets.
 
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { niceStep, useBoxWidth } from '../../../lib/chart'
 import { dayNum, isoFromDay, monthDay } from '../lib/format'
 import { clampView, splitAtGaps, zoomView, type View } from '../lib/weightChart'
 
@@ -56,29 +57,15 @@ export function stepDigits(step: number): number {
   return d
 }
 
-function niceStep(range: number, target = 4): number {
-  const raw = range / target || 1
-  const p = 10 ** Math.floor(Math.log10(raw))
-  return [1, 2, 2.5, 5, 10].map(k => k * p).find(s => s >= raw) ?? raw
-}
-
 type Mode = 'idle' | 'pending' | 'scrub' | 'pan' | 'pinch' | 'scroll' | 'done'
 
 export default function LineChart({ dots = [], line = [], band = [], readout, yLabel, ariaLabel, height, view, breakGapDays, zoom }: Props) {
   const boxRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
   const clipId = useId().replace(/:/g, '')
-  const [W, setW] = useState(320)
+  const W = useBoxWidth(boxRef, { initial: 320, min: 200 })
   const H = height ?? Math.round(Math.min(300, Math.max(180, W * 0.55)))
   const [sel, setSel] = useState<string | null>(null)
-
-  useEffect(() => {
-    const el = boxRef.current
-    if (!el || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(([e]) => setW(Math.max(200, Math.round(e.contentRect.width))))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
 
   // ---- x-window -----------------------------------------------------
   const allDates = useMemo(() => {

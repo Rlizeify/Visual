@@ -53,12 +53,12 @@ export interface RankedLift {
 export interface Badge { key: string; name: string; earned_on: string | null; note: string | null }
 
 export interface RanksData extends Base {
-  bodyweight_lb?: number
-  overall?: Rank
-  group_count?: number
-  lifts?: RankedLift[]
-  groups?: (RankedLift & { group: string })[]
-  badges?: Badge[]
+  bodyweight_lb: number
+  overall: Rank
+  group_count: number
+  lifts: RankedLift[]
+  groups: (RankedLift & { group: string })[]
+  badges: Badge[]
 }
 
 export type PrAction = 'unlock' | 'hit' | 'missed' | 'undo'

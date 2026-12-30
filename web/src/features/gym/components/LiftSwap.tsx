@@ -7,15 +7,26 @@ import Sheet from '../../../components/Sheet'
 import { swapExercise, swapOptions, type Lift, type SwapOption } from '../lib/api'
 import { shortDay } from '../lib/format'
 import { groupSwapOptions, repRange, swapErrorMessage } from '../lib/swap'
+import { useGymStore } from '../lib/useGym'
 
-export function LiftSwap({ date, lift, onSession }: { date: string; lift: Lift; onSession: (s: Lift[]) => void }) {
+export function LiftSwap({ date, lift, onSession }: {
+  date: string; lift: Lift
+  /** The day's new lifts, to show right away. */
+  onSession: (s: Lift[]) => void
+}) {
+  const store = useGymStore()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
+  function changed(session: Lift[]) {
+    onSession(session)
+    store.invalidate('gym_today', 'gym_day', 'gym_training')
+  }
+
   async function undo() {
     setBusy(true); setErr(null)
-    try { onSession((await swapExercise(date, lift.sort_order, null, false)).session) }
+    try { changed((await swapExercise(date, lift.sort_order, null, false)).session) }
     catch (e) { setErr(swapErrorMessage(e)) }
     finally { setBusy(false) }
   }
@@ -35,7 +46,7 @@ export function LiftSwap({ date, lift, onSession }: { date: string; lift: Lift; 
       {open && (
         <SwapSheet date={date} lift={lift} rowBusy={setBusy}
           onClose={() => setOpen(false)}
-          onSession={s => { setOpen(false); onSession(s) }} />
+          onSession={s => { setOpen(false); changed(s) }} />
       )}
     </>
   )

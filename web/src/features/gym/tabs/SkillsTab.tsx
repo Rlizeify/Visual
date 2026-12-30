@@ -7,32 +7,34 @@
 
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Sheet from '../../../components/Sheet'
-import { markSkill, useGym, type SkillArea, type SkillNode, type SkillTrack, type SkillsData } from '../lib/api'
-import { monthDay, shortDay } from '../lib/format'
-import { Empty, Failed, Loading, NoCoachData, Section, Updated } from '../components/TabStatus'
+import { markSkill, type SkillNode, type SkillTrack, type SkillsData } from '../lib/api'
+import { cap, monthDay, shortDay } from '../lib/format'
+import { Empty, Section, TabFrame, Updated } from '../components/TabStatus'
+import Segmented from '../../../components/Segmented'
+import { readStored, writeStored } from '../../../lib/storage'
+import { useGym, useGymStore, type GymQuery } from '../lib/useGym'
 import { useBodyScrollLock } from '../../../lib/swipeToDismiss'
 import SkillTree, { type SkillTreeHandle } from '../components/SkillTree'
-import { buildGraph, layoutTree } from '../lib/skillTree'
-import { readPref, writePref } from '../lib/weightChart'
+import { AREA_LABEL, buildGraph, layoutTree, type Graph } from '../lib/skillTree'
 
 type ViewKey = 'list' | 'tree'
 const VIEW_KEY = 'mheu_gym_skills_view'
 
-const AREAS: { key: SkillArea; label: string }[] = [
-  { key: 'pull', label: 'Pull' },
-  { key: 'push', label: 'Push' },
-  { key: 'balance', label: 'Balance' },
-  { key: 'legs', label: 'Legs' },
-  { key: 'core', label: 'Core' },
-]
+const VIEWS = [{ value: 'list', label: 'List' }, { value: 'tree', label: 'Tree' }] as const
+const LIST_ORDER = ['pull', 'push', 'balance', 'legs', 'core']
 
 const STATUS_LABEL = { mastered: 'Mastered', current: 'Working on', locked: 'Locked' } as const
 
-export default function SkillsTab({ active = true }: { active?: boolean }) {
-  const { data, error, loading, reload, mutate } = useGym<SkillsData>('gym_skills')
+export default function SkillsTab({ active }: { active: boolean }) {
+  const q = useGym('gym_skills', { active })
+  return <TabFrame q={q} header={false}>{data => <Skills q={q} data={data} active={active} />}</TabFrame>
+}
+
+function Skills({ q, data, active }: { q: GymQuery<SkillsData>; data: SkillsData; active: boolean }) {
+  const store = useGymStore()
   // Node ids as strings (the tree's graph keys); the list passes numbers.
   const [open, setOpen] = useState<string | null>(null)
-  const [view, setViewState] = useState<ViewKey>(() => (readPref(VIEW_KEY) === 'tree' ? 'tree' : 'list'))
+  const [view, setViewState] = useState<ViewKey>(() => (readStored(VIEW_KEY) === 'tree' ? 'tree' : 'list'))
   const [treeShown, setTreeShown] = useState(view === 'tree')
   const listY = useRef(0)
   const treeRef = useRef<SkillTreeHandle>(null)
@@ -40,7 +42,7 @@ export default function SkillsTab({ active = true }: { active?: boolean }) {
   function setView(v: ViewKey) {
     if (v === view) return
     if (v === 'tree') { listY.current = window.scrollY; window.scrollTo(0, 0) }
-    setViewState(v); setTreeShown(s => s || v === 'tree'); writePref(VIEW_KEY, v)
+    setViewState(v); setTreeShown(s => s || v === 'tree'); writeStored(VIEW_KEY, v)
   }
   // The tree owns the page: no body scroll (or iOS rubber-band) behind
   // it. Back in the list, its scroll position comes back.
@@ -50,19 +52,14 @@ export default function SkillsTab({ active = true }: { active?: boolean }) {
   }, [view])
   const box = useFullBox(active && view === 'tree')
 
-  const graph = useMemo(() => (data?.tracks ? buildGraph(data.tracks) : null), [data])
-  const layout = useMemo(() => (graph ? layoutTree(graph) : null), [graph])
-
-  if (error && !data) return <Failed message={error} onRetry={reload} />
-  if (data?.role === 'viewer') return <NoCoachData />
-  if (!data?.tracks) return <Loading />
   const tracks = data.tracks
-  const thisYear = data.today ? Number(data.today.slice(0, 4)) : undefined
-  const known = new Set(AREAS.map(a => a.key))
-  const groups = [
-    ...AREAS.map(a => ({ ...a, tracks: tracks.filter(t => t.area === a.key) })),
-    { key: 'other', label: 'Other', tracks: tracks.filter(t => !known.has(t.area)) },
-  ].filter(g => g.tracks.length > 0)
+  const graph = useMemo(() => buildGraph(tracks), [tracks])
+  const layout = useMemo(() => layoutTree(graph), [graph])
+
+  const thisYear = Number(data.today.slice(0, 4))
+  const areas = [...LIST_ORDER, ...new Set(tracks.map(t => t.area as string).filter(a => !LIST_ORDER.includes(a)))]
+  const groups = areas.map(key => ({ key, label: AREA_LABEL[key] ?? cap(key), tracks: tracks.filter(t => t.area === key) }))
+    .filter(g => g.tracks.length > 0)
 
   let sel: { track: SkillTrack; node: SkillNode } | null = null
   for (const t of tracks) {
@@ -70,29 +67,15 @@ export default function SkillsTab({ active = true }: { active?: boolean }) {
     if (n) { sel = { track: t, node: n }; break }
   }
 
-  // Tree sheet extras: what this step needs (missing ones flagged) and
-  // what it opens up; each jumps to that node.
-  const links = view === 'tree' && graph && open && graph.nodes.has(open) ? (() => {
-    const me = graph.nodes.get(open)!
-    const item = (id: string) => {
-      const n = graph.nodes.get(id)!
-      return { id, label: `${n.track.name}: ${n.node.exercise}`, goal: n.node.goal, mastered: n.status === 'mastered' }
-    }
-    return {
-      requires: me.requires.filter(id => graph.nodes.has(id)).map(item),
-      unlocks: graph.unlocks(open).map(item),
-      missing: graph.missing(open).length,
-      locked: me.status === 'locked',
-    }
-  })() : undefined
+  const links = view === 'tree' && open && graph.nodes.has(open) ? treeLinks(graph, open) : undefined
   const jump = (id: string) => { setOpen(id); treeRef.current?.focus(id) }
 
   return (
-    <div className="stack gym-tab">
+    <>
       {view === 'list' && (
         <div className="gym-skills-bar">
-          <ViewToggle view={view} onChange={setView} />
-          <Updated at={data.updated_at} loading={loading} onReload={reload} />
+          <Segmented look="pill" label="Skills view" options={VIEWS} value={view} onChange={setView} />
+          <Updated q={q} />
         </div>
       )}
       <div hidden={view !== 'list'} className="stack gym-tab">
@@ -105,13 +88,13 @@ export default function SkillsTab({ active = true }: { active?: boolean }) {
           </Section>
         ))}
       </div>
-      {treeShown && graph && layout && (
+      {treeShown && (
         <div hidden={view !== 'tree'} className="st-full" style={box}>
           {graph.nodes.size === 0 ? <Empty>No skill tracks yet.</Empty> : (
             <SkillTree ref={treeRef} graph={graph} layout={layout} selected={view === 'tree' ? open : null} onSelect={setOpen} />
           )}
           <div className="st-overlay st-overlay--tl">
-            <ViewToggle view={view} onChange={setView} />
+            <Segmented look="pill" label="Skills view" options={VIEWS} value={view} onChange={setView} />
           </div>
           {graph.nodes.size > 0 && (
             <div className="st-overlay st-overlay--br" role="group" aria-label="Zoom">
@@ -123,18 +106,38 @@ export default function SkillsTab({ active = true }: { active?: boolean }) {
         </div>
       )}
       {sel && (
-        <NodeSheet track={sel.track} node={view === 'tree' && graph?.nodes.get(open!) ? { ...sel.node, status: graph.nodes.get(open!)!.status } : sel.node}
+        <NodeSheet track={sel.track} node={sel.node}
           thisYear={thisYear} links={links} onJump={jump}
           onClose={() => setOpen(null)}
-          onData={d => mutate(old => ({ ...old, ...d }))} />
+          onData={d => { q.patch(() => d); store.invalidate('gym_today', 'gym_day') }} />
       )}
-    </div>
+    </>
   )
+}
+
+/** Tree sheet extras: what this step needs (missing ones flagged) and
+ *  what it opens up; each jumps to that node. */
+function treeLinks(graph: Graph, id: string) {
+  const me = graph.nodes.get(id)!
+  const item = (x: string): SheetLink => {
+    const n = graph.nodes.get(x)!
+    return { id: x, label: `${n.track.name}: ${n.node.exercise}`, goal: n.node.goal, mastered: n.status === 'mastered' }
+  }
+  return {
+    requires: me.requires.filter(x => graph.nodes.has(x)).map(item),
+    unlocks: graph.unlocks(id).map(item),
+    missing: graph.missing(id).length,
+    locked: me.status === 'locked',
+  }
 }
 
 function TrackCard({ t, onOpen }: { t: SkillTrack; onOpen: (id: number) => void }) {
   const nodes = [...t.nodes].sort((a, b) => a.step - b.step)
   const done = nodes.filter(n => n.status === 'mastered').length
+  // Skills from other tracks, under the step that needs them.
+  const gates = nodes.filter(n => n.status !== 'mastered')
+    .map(n => ({ step: n.step, needs: (t.requires ?? []).filter(r => n.requires?.includes(r.node_id)) }))
+    .filter(g => g.needs.length > 0)
   return (
     <article className="gym-card gym-track">
       <header className="gym-track__head">
@@ -143,11 +146,11 @@ function TrackCard({ t, onOpen }: { t: SkillTrack; onOpen: (id: number) => void 
       </header>
       {t.days?.length ? <p className="faint gym-small">{t.days.join(' · ')}</p> : null}
       {t.description && <p className="muted gym-small">{t.description}</p>}
-      {t.requires?.length ? (
-        <div className="gym-track__req">
-          <p className="faint gym-small">Unlocks after:</p>
+      {gates.map(g => (
+        <div key={g.step} className="gym-track__req">
+          <p className="faint gym-small">{g.step === nodes[0].step ? 'Unlocks after:' : `Step ${g.step} also needs:`}</p>
           <ul>
-            {t.requires.map(r => (
+            {g.needs.map(r => (
               <li key={r.node_id} className={r.mastered ? 'is-met' : undefined}>
                 <span className="gym-track__tick" aria-hidden>{r.mastered ? '✓' : ''}</span>
                 <span>{r.track}: {r.exercise}{r.goal ? <span className="faint"> · {r.goal}</span> : null}</span>
@@ -156,7 +159,7 @@ function TrackCard({ t, onOpen }: { t: SkillTrack; onOpen: (id: number) => void 
             ))}
           </ul>
         </div>
-      ) : null}
+      ))}
       <ol className="gym-chain">
         {nodes.map(n => (
           <li key={n.id} className={`gym-node is-${n.status}`}>
@@ -180,7 +183,7 @@ interface SheetLink { id: string; label: string; goal: string | null; mastered: 
 function NodeSheet({ track, node, thisYear, links, onJump, onClose, onData }: {
   track: SkillTrack; node: SkillNode; thisYear?: number
   /** Tree view only: requirements and what this step unlocks. */
-  links?: { requires: SheetLink[]; unlocks: SheetLink[]; missing: number; locked: boolean }
+  links?: ReturnType<typeof treeLinks>
   onJump?: (id: string) => void
   onClose: () => void; onData: (d: SkillsData) => void
 }) {
@@ -249,19 +252,6 @@ function LinkList({ title, items, onJump }: { title: string; items: SheetLink[];
         ))}
       </ul>
     </section>
-  )
-}
-
-function ViewToggle({ view, onChange }: { view: ViewKey; onChange: (v: ViewKey) => void }) {
-  return (
-    <div className="st-toggle" role="radiogroup" aria-label="Skills view">
-      {(['list', 'tree'] as const).map(v => (
-        <button key={v} type="button" role="radio" aria-checked={view === v}
-          className={`st-pill${view === v ? ' is-on' : ''}`} onClick={() => onChange(v)}>
-          {v === 'list' ? 'List' : 'Tree'}
-        </button>
-      ))}
-    </div>
   )
 }
 

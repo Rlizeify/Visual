@@ -5,13 +5,12 @@
 // Edges:
 //  - root → step 1 of every track whose first step has no gate;
 //  - step N-1 → step N inside a track (implicit);
-//  - gate: each id in a node's `requires` → that node. When the payload
-//    has no per-step `requires`, a track's `requires` gate its first step.
+//  - gate: each id in a node's `requires` → that node.
 
 import type { NodeStatus, SkillArea, SkillNode, SkillTrack } from './api'
 
 export const ROOT = 'root'
-export const AREA_ORDER: SkillArea[] = ['pull', 'push', 'legs', 'core', 'balance']
+const AREA_ORDER: SkillArea[] = ['pull', 'push', 'legs', 'core', 'balance']
 export const AREA_LABEL: Record<string, string> = { pull: 'Pull', push: 'Push', legs: 'Legs', core: 'Core', balance: 'Balance' }
 
 export interface TreeNode {
@@ -42,23 +41,20 @@ export function nodeStatus(n: SkillNode): NodeStatus {
   return n.status === 'current' ? 'current' : 'locked'
 }
 
-export function orderTracks(tracks: readonly SkillTrack[]): SkillTrack[] {
+function orderTracks(tracks: readonly SkillTrack[]): SkillTrack[] {
   const rank = (a: string) => { const i = AREA_ORDER.indexOf(a as SkillArea); return i < 0 ? AREA_ORDER.length : i }
   return tracks.map((t, i) => ({ t, i })).sort((a, b) => rank(a.t.area) - rank(b.t.area) || a.i - b.i).map(x => x.t)
 }
 
 export function buildGraph(input: readonly SkillTrack[]): Graph {
   const tracks = orderTracks(input)
-  const perStep = tracks.some(t => t.nodes.some(n => Array.isArray(n.requires)))
   const nodes = new Map<string, TreeNode>()
   const edges: TreeEdge[] = []
 
   for (const t of tracks) {
     const steps = [...t.nodes].sort((a, b) => a.step - b.step)
     steps.forEach((n, i) => {
-      const gates = perStep
-        ? (n.requires ?? []).map(sid)
-        : i === 0 ? (t.requires ?? []).map(r => sid(r.node_id)) : []
+      const gates = (n.requires ?? []).map(sid)
       const prev = i > 0 ? sid(steps[i - 1].id) : null
       nodes.set(sid(n.id), { id: sid(n.id), node: n, track: t, status: nodeStatus(n), requires: [...(prev ? [prev] : []), ...gates] })
     })
@@ -90,8 +86,8 @@ export function buildGraph(input: readonly SkillTrack[]): Graph {
 export const NODE_R = 22
 /** Smallest radius for step 1; grows with the track count so labels on
  *  neighbouring rays never touch (MIN_ARC apart). */
-export const STEP1_R = 300
-export const STEP_GAP = 112
+const STEP1_R = 300
+const STEP_GAP = 112
 const MIN_ARC = 132
 const WING_GAP = 0.8 // empty slots between areas
 

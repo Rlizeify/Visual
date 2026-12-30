@@ -59,9 +59,10 @@ describe('change stat', () => {
     expect(avgChangePct([{ d: '2026-12-13', y: 180 }], 2)).toBeNull()
   })
   it('goal scales with the window; cycle wraps', () => {
-    expect(goalLabel(0.25, 0.5, 1)).toBe('+0.25–0.5%')
-    expect(goalLabel(0.25, 0.5, 2)).toBe('+0.5–1.0%')
-    expect(goalLabel(0.25, 0.5, 4)).toBe('+1.0–2.0%')
+    expect(goalLabel(0.25, 0.5)).toBe('+0.25 to +0.5%')
+    expect(goalLabel(0.25, 0.5, 2)).toBe('+0.5 to +1.0%')
+    expect(goalLabel(-1, -0.5)).toBe('−1 to −0.5%')
+    expect(goalLabel(-0.25, 0.25, 4)).toBe('−1.0 to +1.0%')
     expect(nextChangeWeeks(1)).toBe(2)
     expect(nextChangeWeeks(4)).toBe(1)
   })
