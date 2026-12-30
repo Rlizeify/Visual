@@ -9,6 +9,7 @@ const PATHS = {
   close: 'M6 6l12 12M18 6L6 18',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9a8 8 0 0 1 16 0',
   arrow: 'M5 12h14m-6-6l6 6-6 6',
+  chevron: 'M6 9l6 6 6-6',
   dot: 'M12 12h.01',
   dumbbell: 'M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12',
   scale: 'M4 20h16V9a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4zm8-11l2-2',

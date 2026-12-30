@@ -82,6 +82,8 @@
 .gym-hero__title { font-size: var(--text-3xl); font-weight: 600; letter-spacing: -0.01em; }
 .gym-hero__line { font-size: var(--text-lg); }
 .gym-actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-1); }
+/* Two equal buttons, stacked beside the muscle man. */
+.gym-today-actions { display: grid; gap: var(--space-2); width: min(100%, 220px); margin-top: var(--space-2); }
 .gym-inline-form { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .gym-inline-form .input { flex: 1 1 140px; width: auto; min-width: 0; }
 
@@ -129,25 +131,25 @@
 .gym-flag.is-pos { border-color: var(--pos); color: var(--pos); background: color-mix(in srgb, var(--pos) 10%, transparent); }
 .gym-flag.is-neg { border-color: var(--neg); color: var(--neg); background: color-mix(in srgb, var(--neg) 10%, transparent); }
 
-.gym-strip-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.gym-strip { list-style: none; display: grid; grid-template-columns: repeat(7, minmax(72px, 1fr)); gap: var(--space-2); }
-.gym-strip > li { display: flex; }
-.gym-strip__day {
-  width: 100%; min-height: var(--tap); text-align: left;
-  display: flex; flex-direction: column; gap: 2px; padding: var(--space-2);
-  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1);
-  font-size: var(--text-xs);
+/* Coming up: one row per day, opening in place. */
+.gym-ahead {
+  list-style: none; background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden;
 }
-.gym-strip__day:hover { background: var(--surface-2); }
-.gym-strip__day.is-sel { background: var(--surface-2); border-color: var(--accent); }
-.gym-strip__day.is-moved .gym-strip__mark { color: var(--accent-text); }
-.gym-preview { margin-top: var(--space-3); }
-.gym-preview__title { font-size: var(--text-2xl); }
-.gym-strip__dow { color: var(--text-muted); text-transform: var(--caps); letter-spacing: calc(0.08em * var(--track)); }
-.gym-strip__label { color: var(--text-primary); font-size: var(--text-sm); }
-.gym-strip__mark { color: var(--warning); }
-.gym-strip__day.is-today { border-color: var(--accent-border); }
-.gym-strip__day.is-skip .gym-strip__label { text-decoration: line-through; color: var(--text-muted); }
+.gym-ahead__day + .gym-ahead__day { border-top: 1px solid var(--border); }
+.gym-ahead__btn {
+  width: 100%; min-height: 52px; text-align: left;
+  display: grid; grid-template-columns: 7.5em minmax(0, 1fr) auto; align-items: center; gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+}
+.gym-ahead__btn:hover, .gym-ahead__day.is-open > .gym-ahead__btn { background: var(--surface-2); }
+.gym-ahead__btn:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.gym-ahead__date { color: var(--text-muted); font-size: var(--text-sm); }
+.gym-ahead__label { font-size: var(--text-lg); font-weight: 600; }
+.gym-ahead__day.is-off .gym-ahead__label { color: var(--text-muted); font-weight: 400; }
+.gym-ahead__btn svg { color: var(--text-muted); }
+.gym-ahead__day.is-open > .gym-ahead__btn svg { transform: rotate(180deg); }
+.gym-ahead__body { padding: var(--space-3) var(--space-4) var(--space-4); }
 
 /* ---- Body -------------------------------------------------------- */
 .gym-chart { width: 100%; min-width: 0; touch-action: pan-y; }

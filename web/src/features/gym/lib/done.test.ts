@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isDone, parseDone, staleDoneKeys, toggleDone } from './done'
+import { isDone, parseDone, setAllDone, staleDoneKeys, toggleDone } from './done'
 
 const squat = { sort_order: 1, exercise: 'HS V-squat' }
 
@@ -18,6 +18,15 @@ describe('toggleDone / isDone', () => {
     const m = {}
     toggleDone(m, squat)
     expect(m).toEqual({})
+  })
+})
+
+describe('setAllDone', () => {
+  it('checks every slot, or none', () => {
+    const press = { sort_order: 2, exercise: 'Leg press' }
+    const all = setAllDone([squat, press], true)
+    expect(isDone(all, squat) && isDone(all, press)).toBe(true)
+    expect(setAllDone([squat, press], false)).toEqual({})
   })
 })
 

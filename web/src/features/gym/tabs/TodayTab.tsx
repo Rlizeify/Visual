@@ -1,14 +1,15 @@
-// Today: today's workout and what's coming. Day + headline, skip/lift,
+// Today: today's workout and what's coming. Day + headline, complete/rest,
 // lifts with aim and last time (check off when done), tonight's
-// calisthenics at home, recent pain, next 14 days. Food isn't tracked
-// here; the weigh-in is at the top of Body. Tap a day in the strip to
-// preview it (gym_day), move its session onto today (gym_swap_day) or
-// rest it. The schedule is a queue: a move or rest shifts what follows.
+// calisthenics at home, the next 7 days. Food isn't tracked here; the
+// weigh-in is at the top of Body. Tap a coming day to open it in place
+// (gym_day), move its session onto today (gym_swap_day) or rest it. The
+// schedule is a queue: a move or rest shifts what follows.
 // Each lift row can swap its exercise for that date (LiftSwap). The
 // muscle man in the header fills with each check-off and poses at the end.
 // No Refresh button: it reloads on open and on coming back to the app.
 
 import { useEffect, useRef, useState } from 'react'
+import { Icon } from '../../../app/icons'
 import { rpc, withSession, type Brief, type Lift, type Override, type ScheduleDay, type TodayData } from '../lib/api'
 import { cap, longDay, num, shortDay } from '../lib/format'
 import { useGym, useGymStore } from '../lib/useGym'
@@ -24,6 +25,8 @@ import type { PrState } from '../lib/ranks'
 /** Coming back after this long reloads Today (the plan is often changed
  *  from chat between looks). */
 const FRESH_MS = 10_000
+/** Days listed under Coming up, from tomorrow: one turn of the split. */
+const AHEAD = 7
 
 export default function TodayTab({ active }: { active: boolean }) {
   const q = useGym('gym_today', { active, maxAge: FRESH_MS })
@@ -51,6 +54,11 @@ function Today({ data, patch, active }: {
     done.toggle(l)
   }
 
+  function completeAll() {
+    if (nDone < total) setFinished(n => n + 1)
+    done.setAll(todo, nDone < total)
+  }
+
   const headline = lifting
     ? `${nDone ? `${nDone} of ` : ''}${total} lift${total === 1 ? '' : 's'}${goUp ? ` · ${goUp} go up` : ''}`
     : `${cap(b.day.kind)} day`
@@ -61,11 +69,17 @@ function Today({ data, patch, active }: {
         {lifting && total > 0 && <MuscleGuy label={b.day.label} done={nDone} total={total} finished={finished} />}
         <p className="eyebrow">{longDay(b.date)}</p>
         <h1 className="gym-hero__title">{b.day.label}</h1>
-        <p className="gym-hero__line">
-          {headline}
-          {b.tomorrow ? <span className="faint"> · tomorrow {b.tomorrow.label}</span> : null}
-        </p>
-        <DayActions data={data} lifting={lifting} />
+        <p className="gym-hero__line">{headline}</p>
+        <div className="gym-today-actions">
+          {isToday && lifting && total > 0 && (
+            <button type="button" className={`btn${nDone === total ? '' : ' btn--primary'}`} onClick={completeAll}>
+              {nDone === total ? 'Undo complete' : 'Mark today complete'}
+            </button>
+          )}
+          {!(isToday && lifting && total > 0 && nDone === total) && (
+            <DayButtons date={data.today} override={data.override} lifting={lifting} today />
+          )}
+        </div>
       </header>
 
       {lifting && (
@@ -89,60 +103,33 @@ function Today({ data, patch, active }: {
 
       <SkillItems items={b.skills} />
 
-      {b.recent_pain_21d.length > 0 && (
-        <Section title="Pain, last 21 days">
-          <ul className="gym-list">
-            {[...b.recent_pain_21d].reverse().map((p, i) => (
-              <li key={i} className="gym-list__row">
-                <span>{p.exercise}{p.pain_location ? <span className="faint"> · {p.pain_location}</span> : null}</span>
-                <span className="faint">{shortDay(p.performed_on)}</span>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
-
-      <Section title="Next 14 days">
-        <div className="gym-strip-wrap">
-          <ol className="gym-strip">
-            {data.schedule.map(s => (
-              <li key={s.on_date}>
-                <button type="button"
-                  className={`gym-strip__day${s.on_date === data.today ? ' is-today' : ''}${s.override ? ` is-${s.override}` : ''}${s.note === 'moved' ? ' is-moved' : ''}${sel === s.on_date ? ' is-sel' : ''}`}
-                  aria-pressed={sel === s.on_date}
-                  aria-label={`${s.dow} ${shortDay(s.on_date)}, ${s.label}${dayTag(s.override, s.note) ? `, ${dayTag(s.override, s.note)}` : ''}: preview`}
-                  onClick={() => setSel(sel === s.on_date || s.on_date === data.today ? null : s.on_date)}>
-                  <span className="gym-strip__dow">{s.dow} <span className="gym-num">{Number(s.on_date.slice(8, 10))}</span></span>
-                  <span className="gym-strip__label">{s.label}</span>
-                  {dayTag(s.override, s.note) && <span className="gym-strip__mark">{dayTag(s.override, s.note)}</span>}
+      <Section title="Coming up">
+        <ol className="gym-ahead">
+          {data.schedule.filter(s => s.on_date > data.today).slice(0, AHEAD).map(s => {
+            const open = sel === s.on_date
+            return (
+              <li key={s.on_date} className={`gym-ahead__day${open ? ' is-open' : ''}${s.kind === 'lift' ? '' : ' is-off'}`}>
+                <button type="button" className="gym-ahead__btn" aria-expanded={open} onClick={() => setSel(open ? null : s.on_date)}>
+                  <span className="gym-ahead__date gym-num">{shortDay(s.on_date)}</span>
+                  <span className="gym-ahead__label">{s.label}</span>
+                  <Icon name="chevron" size={16} />
                 </button>
+                {open && (
+                  <DayPreview date={s.on_date} today={data.today} repFloor={data.rep_floor} active={active}
+                    onMoved={schedule => { patch(d => ({ ...d, schedule })); setSel(null) }} />
+                )}
               </li>
-            ))}
-          </ol>
-        </div>
-        {sel && (
-          <DayPreview key={sel} date={sel} today={data.today} repFloor={data.rep_floor} active={active}
-            onClose={() => setSel(null)}
-            onMoved={schedule => { patch(d => ({ ...d, schedule })); setSel(null) }} />
-        )}
+            )
+          })}
+        </ol>
       </Section>
     </>
   )
 }
 
-/** Tag for a day's override: the schedule is a queue, so a lift moved
- *  onto a date says "Moved here"; a lift on a normal off day is an extra
- *  lift day; a skip is a rest. 'auto' only records the plan as it was. */
-function dayTag(status: string | null | undefined, note: string | null | undefined): string | null {
-  if (status === 'skip') return 'Rest'
-  if (status === 'lift' && note !== 'auto') return note === 'moved' ? 'Moved here' : 'Extra lift day'
-  return null
-}
-
-/** Preview of another day, laid out like Today. */
-function DayPreview({ date, today, repFloor, active, onClose, onMoved }: {
+/** A coming day opened in the list, laid out like Today. */
+function DayPreview({ date, today, repFloor, active, onMoved }: {
   date: string; today: string; repFloor: number; active: boolean
-  onClose: () => void
   /** Its session is today's now; with the new schedule. */
   onMoved: (schedule: ScheduleDay[]) => void
 }) {
@@ -167,21 +154,15 @@ function DayPreview({ date, today, repFloor, active, onClose, onMoved }: {
   const ov = data?.override
   const lifting = b?.day.kind === 'lift'
   return (
-    <div ref={ref} className="gym-card gym-preview stack gym-tight" aria-live="polite">
-      <div className="gym-section__head">
-        <p className="eyebrow">{longDay(date)}</p>
-        <button type="button" className="btn btn--ghost btn--sm" onClick={onClose}>Close</button>
-      </div>
+    <div ref={ref} className="gym-ahead__body stack gym-tight" aria-live="polite">
       {error && !data ? <p className="gym-err">{error}</p>
         : !b ? (loading ? <Loading /> : null) : (
           <>
-            <h2 className="gym-preview__title">{b.day.label}</h2>
-            {dayTag(ov?.status, ov?.note) && <div className="gym-flags"><span className="gym-flag">{dayTag(ov?.status, ov?.note)}</span></div>}
             <div className="gym-actions">
               {lifting && ov?.status !== 'skip' && (
                 <button type="button" className="btn btn--primary btn--sm" disabled={busy} onClick={() => doToday(b)}>Do this today</button>
               )}
-              <DayButtons date={date} override={ov ?? null} lifting={lifting} restLabel="Rest this day" />
+              <DayButtons date={date} override={ov ?? null} lifting={lifting} />
             </div>
             {msg && <p className="gym-err">{msg}</p>}
             {lifting && (b.session.length === 0
@@ -285,24 +266,12 @@ function LiftRow({ l, repFloor, swap, done, pr, live }: {
   )
 }
 
-function DayActions({ data, lifting }: { data: TodayData; lifting: boolean }) {
-  const ov = data.override
-  return (
-    <div className="gym-actions">
-      {dayTag(ov?.status, ov?.note) && <span className="gym-flag">{dayTag(ov?.status, ov?.note)}</span>}
-      <DayButtons date={data.today} override={ov} lifting={lifting} restLabel="Rest today" allowLift />
-    </div>
-  )
-}
-
-/** Rest / undo for one date (Today and previews). Every lift day gets
- *  Rest (gym_set_day 'skip' pushes the queue back one lift day), moved
- *  ones included. A rested day gets Undo rest, a moved day Undo move, an
- *  extra lift day Undo; all 'clear'. */
-function DayButtons({ date, override: ov, lifting, restLabel, allowLift }: {
-  date: string; override: Override | null; lifting: boolean; restLabel: string
-  /** Today only: "Lift today" on a plain rest day. */
-  allowLift?: boolean
+/** Rest for one date. Every lift day gets Rest (gym_set_day 'skip' pushes
+ *  the queue back one lift day), a rested day Undo rest. Whether a session
+ *  was moved isn't shown: moving another one in is the way back. `today`
+ *  offers "Lift today" on a plain rest day. */
+function DayButtons({ date, override: ov, lifting, today }: {
+  date: string; override: Override | null; lifting: boolean; today?: boolean
 }) {
   const store = useGymStore()
   const [busy, setBusy] = useState(false)
@@ -317,19 +286,17 @@ function DayButtons({ date, override: ov, lifting, restLabel, allowLift }: {
   }
 
   const rested = ov?.status === 'skip'
+  const btn = today ? 'btn' : 'btn btn--sm'
   return (
     <>
       {rested ? (
-        <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('clear')}>Undo rest</button>
+        <button type="button" className={btn} disabled={busy} onClick={() => act('clear')}>Undo rest</button>
       ) : lifting ? (
-        <>
-          <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('skip')}>{restLabel}</button>
-          {ov && ov.note !== 'auto' && <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('clear')}>{ov.note === 'moved' ? 'Undo move' : 'Undo'}</button>}
-        </>
+        <button type="button" className={btn} disabled={busy} onClick={() => act('skip')}>{today ? 'Rest today' : 'Rest this day'}</button>
       ) : ov ? (
-        <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('clear')}>Undo</button>
-      ) : allowLift ? (
-        <button type="button" className="btn btn--sm" disabled={busy} onClick={() => act('lift')}>Lift today</button>
+        <button type="button" className={btn} disabled={busy} onClick={() => act('clear')}>Undo</button>
+      ) : today ? (
+        <button type="button" className={btn} disabled={busy} onClick={() => act('lift')}>Lift today</button>
       ) : null}
       {err && <span className="gym-err">{err}</span>}
     </>

@@ -1,6 +1,6 @@
 # Active Context
 
-**Last updated**: 2026-12-29 (/ftc draft site)
+**Last updated**: 2026-12-30 (/gym Today cleanup)
 
 Everything is on `main` and live. No branch or migration is half done.
 

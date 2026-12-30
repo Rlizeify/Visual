@@ -26,6 +26,11 @@ export function toggleDone(map: DoneMap, l: DoneSlot): DoneMap {
   return next
 }
 
+/** Checks off every slot at once, or clears them all. */
+export function setAllDone(ls: readonly DoneSlot[], on: boolean): DoneMap {
+  return on ? Object.fromEntries(ls.map(l => [String(l.sort_order), l.exercise])) : {}
+}
+
 /** Storage keys of ours for dates before `today` (YYYY-MM-DD, Eastern). */
 export function staleDoneKeys(keys: readonly string[], today: string): string[] {
   const t = dayNum(today)
@@ -61,13 +66,17 @@ export function useDoneLifts(date: string, today: string | undefined) {
     } catch { /* storage unavailable */ }
   }, [today])
 
-  const toggle = useCallback((l: DoneSlot) => {
+  const update = useCallback((fn: (m: DoneMap) => DoneMap) => {
     setMap(m => {
-      const next = toggleDone(m, l)
+      const next = fn(m)
       writeStored(key, Object.keys(next).length ? JSON.stringify(next) : null)
       return next
     })
   }, [key])
 
-  return { isDone: (l: DoneSlot) => isDone(map, l), toggle }
+  return {
+    isDone: (l: DoneSlot) => isDone(map, l),
+    toggle: (l: DoneSlot) => update(m => toggleDone(m, l)),
+    setAll: (ls: readonly DoneSlot[], on: boolean) => update(() => setAllDone(ls, on)),
+  }
 }

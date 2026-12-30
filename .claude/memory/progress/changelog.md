@@ -2,6 +2,15 @@
 
 <!-- Newest first. Before 2026-11-03: git history. -->
 
+## 2026-12-30 — /gym Today: simpler header, 7-day list
+
+- Header has two buttons: Mark today complete (checks every lift, plays the
+  pose; Undo complete clears them) and Rest today. "Moved here", Undo move and
+  the "tomorrow" text are gone: the owner doesn't care what was moved.
+- "Pain, last 21 days" removed from Today; Training still has pain history.
+- The sideways 14-day strip is now "Coming up": the next 7 days as rows that
+  open in place. No SQL change.
+
 ## 2026-12-29 — /ftc draft site
 
 - Five unlisted static pages (home, plans, quiz, sample signup, partners) in
