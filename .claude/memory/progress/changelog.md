@@ -2,6 +2,10 @@
 
 <!-- Newest first. Before 2026-11-03: git history. -->
 
+## 2026-12-30 — No text selection
+
+- Site-wide `user-select: none` in `global.css`; form fields still select.
+
 ## 2026-12-30 — /gym Today: simpler header, 7-day list
 
 - Header has two buttons: Mark today complete (checks every lift, plays the
