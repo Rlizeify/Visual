@@ -9,11 +9,22 @@
     { "source": "/api/admin/presets", "destination": "/api/index?_route=admin.presets" },
     { "source": "/api/(.*)", "destination": "/api/$1" },
     { "source": "/callback", "destination": "/index.html" },
+    { "source": "/ftc", "destination": "/ftc/index.html" },
+    { "source": "/ftc-plans", "destination": "/ftc/plans.html" },
+    { "source": "/ftc-quiz", "destination": "/ftc/quiz.html" },
+    { "source": "/ftc-join", "destination": "/ftc/join.html" },
+    { "source": "/ftc-partners", "destination": "/ftc/partners.html" },
     { "source": "/((?!assets/|fonts/).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
       "source": "/gym",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
+      "source": "/ftc(.*)",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
       ]

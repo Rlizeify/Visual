@@ -2,6 +2,12 @@
 
 <!-- Newest first. Before 2026-11-03: git history. -->
 
+## 2026-12-29 — /ftc draft site
+
+- Five unlisted static pages (home, plans, quiz, sample signup, partners) in
+  `web/public/ftc/`, so they can move to their own domain unchanged. Nothing
+  typed is sent. Prices checked against the 4/1/2026 plan sheet.
+
 ## 2026-12-29 — Full audit and refactor
 
 What and why: `AUDIT.md`. In four parts:

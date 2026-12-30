@@ -42,6 +42,7 @@
    `has_feature('<key>')`. Admin → Users shows the checkbox automatically.
 3. Optional admin tooling: one entry in `src/features/admin/sections.ts`.
 4. Run `npm run test:responsive` — it walks the registry.
+5. `/ftc*` (web/public/ftc) is a static, unlisted sample: never link it, never collect data there.
 
 ## Theme + accent
 

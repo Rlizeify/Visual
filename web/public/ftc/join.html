@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0e1b33">
+<title>Sample signup: Free to Choose</title>
+<link rel="preload" href="/ftc/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/ftc/site.css">
+</head>
+<body data-page="join">
+<div class="draft"><div class="wrap">Draft for review. Not open for enrollment, and nothing you enter is sent or saved.</div></div>
+<header class="wrap top"><a class="brand" href="/ftc">Free to Choose</a><nav aria-label="Main"><a href="/ftc">How it works</a><a href="/ftc-plans">Plans and prices</a><a href="/ftc-partners">Gyms and clubs</a></nav></header>
+<main>
+<section class="sky" style="min-height:78vh"><div class="narrow"><h1 style="font-size:1.25rem;letter-spacing:0;margin-bottom:16px">Sample signup</h1><div class="prog" aria-hidden="true"><i></i></div>
+<div class="paper">
+<div data-step><h2 tabindex="-1">Your plan</h2><p id="pick" style="margin-top:12px"></p><table style="margin-top:12px"><tbody class="lines"></tbody><tfoot><tr><th scope="row">Monthly</th><td class="n total"></td></tr></tfoot></table>
+<fieldset style="margin-top:24px"><legend>Add dental, vision and hearing?</legend><div class="chips"><label><input type="radio" name="extras" value="0" checked><span>Not now</span></label><label><input type="radio" name="extras" value="1"><span>Add them</span></label></div></fieldset><p style="margin-top:16px"><a href="/ftc-plans">Change my plan</a></p></div>
+<div data-step hidden><h2 tabindex="-1">About you</h2><p style="margin:12px 0 24px">You’ll only type this once. These are sample details.</p><div class="grid2"><div class="field"><label class="l" for="first">First name</label><input id="first" type="text" value="Jordan" autocomplete="off" required></div><div class="field"><label class="l" for="last">Last name</label><input id="last" type="text" value="Sample" autocomplete="off" required></div><div class="field"><label class="l" for="email">Email</label><input id="email" type="email" value="jordan@example.com" autocomplete="off" required></div><div class="field"><label class="l" for="phone">Phone</label><input id="phone" type="tel" value="555-0100" autocomplete="off" required></div><div class="field"><label class="l" for="dob">Date of birth</label><input id="dob" type="date" value="1999-03-14" autocomplete="off" required></div><div class="field"><label class="l" for="zip">ZIP code</label><input id="zip" type="text" value="33441" autocomplete="off" required></div></div></div>
+<div data-step hidden><h2 tabindex="-1">Your health history</h2><p style="margin:12px 0 16px">We ask about the last three years so there are no surprises later. In the real form, you’d list conditions, medications and hospital stays here.</p><label class="check"><input type="checkbox" required><span>I understand that anything treated, tested or diagnosed in the last 36 months gets $0 shared in my first year and phases in after that.</span></label></div>
+<div data-step hidden data-next="Sign and continue"><h2 tabindex="-1">Sedera membership</h2><p style="margin:12px 0 16px">First of two agreements. This one is medical cost sharing, and it isn’t insurance.</p><label class="check"><input type="checkbox" required><span>I believe a health-conscious community can share each other’s medical needs directly.</span></label><label class="check"><input type="checkbox" required><span>I’ll practice good health habits and won’t use illegal substances.</span></label><label class="check"><input type="checkbox" required><span>I understand this isn’t insurance, sharing isn’t guaranteed, and I’m responsible for my own bills.</span></label><label class="check"><input type="checkbox" required><span>I agree to mediation, then binding arbitration, if there’s a dispute.</span></label><div style="margin-top:20px"><div class="field"><label class="l" for="sig">Type your name to sign</label><input id="sig" type="text" value="Jordan Sample" autocomplete="off" required></div></div></div>
+<div data-step hidden data-next="Continue"><h2 tabindex="-1">Dental, vision and hearing</h2><div id="extras-doc"><p style="margin:12px 0 16px">Second agreement. A licensed agent handles this application. We copied your details over.</p><table><tbody><tr><td>Name</td><td class="n"><span data-copy="first"></span> <span data-copy="last"></span></td></tr><tr><td>Email</td><td class="n" data-copy="email"></td></tr><tr><td>Date of birth</td><td class="n" data-copy="dob"></td></tr></tbody></table><label class="check"><input type="checkbox" required><span>Share these details with the agency for this application.</span></label><label class="check"><input type="checkbox" required><span>I’m applying to join the Professional Insurance Trust, which holds the dental, vision and hearing contracts.</span></label></div><p class="note" style="margin-top:20px">This part is optional. Your Sedera membership doesn’t depend on it.</p></div>
+<div data-step hidden data-next="Finish sample"><h2 tabindex="-1">Billing</h2><p style="margin:12px 0">One bill, with each part listed.</p><table><tbody class="lines"></tbody><tfoot><tr><th scope="row">Monthly</th><td class="n total"></td></tr></tfoot></table><p class="note" style="margin-top:20px">Bank details would go in a secure payment page here. This draft doesn’t ask for them.</p></div>
+<div data-step hidden><h2 tabindex="-1">That’s the whole signup</h2><p style="margin:12px 0">In the real version, this is what happens next:</p><ol class="plain"><li>You get both signed agreements by email.</li><li>Sedera reviews your application and confirms your start date. You aren’t a member until then.</li><li id="extras-next"></li><li>We check in after your first week, and again before your first bill.</li></ol><p style="margin-top:24px"><a class="btn" href="/ftc">Back to the start</a></p></div>
+<p class="err" role="alert" style="margin-top:16px"></p><div class="row"><button class="btn" id="next" type="button">Continue</button><button class="back" id="prev" type="button">Back</button></div>
+</div></div></section>
+</main>
+<footer><div class="wrap">
+<p><strong>Medical cost sharing is not insurance.</strong> Sedera is not an insurance company, and membership is not offered through one. Sharing is voluntary and isn’t guaranteed. You remain personally responsible for your own medical bills.</p>
+<p>Dental, vision and hearing are separate products with their own application, provider networks and terms. Prices come from the plan sheet effective April 1, 2026 and can change. Availability depends on your state.</p>
+</div></footer>
+<script src="/ftc/site.js" defer></script>
+</body>
+</html>

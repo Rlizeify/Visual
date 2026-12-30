@@ -1,11 +1,13 @@
 # Active Context
 
-**Last updated**: 2026-12-29 (full audit and refactor)
+**Last updated**: 2026-12-29 (/ftc draft site)
 
 Everything is on `main` and live. No branch or migration is half done.
 
 ## Good to know
 
+- **`/ftc` is a sample** for the owner to show around. Real enrollment needs its
+  own domain and backend; don't wire one up here.
 - **Gym data is one person's.** The 4:08 AM brief and claude.ai chat call the
   same `coach` functions as the page: keep names, arguments and columns; add,
   don't rename.
