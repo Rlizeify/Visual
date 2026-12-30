@@ -6,7 +6,9 @@
 
 - Five unlisted static pages (home, plans, quiz, sample signup, partners) in
   `web/public/ftc/`, so they can move to their own domain unchanged. Nothing
-  typed is sent. Prices checked against the 4/1/2026 plan sheet.
+  typed is sent. Prices are samples, set once in `site.js`.
+- Owner's edits, same day: package only; no vendor name for the medical plan;
+  "benevolent plan", never "coverage" or "sharing"; impaired-driving agreement.
 
 ## 2026-12-29 — Full audit and refactor
 

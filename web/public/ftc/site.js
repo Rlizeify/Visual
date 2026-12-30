@@ -3,27 +3,27 @@
 // in this tab, so the price follows the visitor from page to page.
 (function () {
   'use strict'
-  // Monthly rates, plan sheet effective 4/1/2026. [single, +spouse, +children, family]
-  var SEDERA = {
-    u30: { 500: [312, 728, 634, 1060], 1000: [251, 571, 502, 830], 1500: [225, 505, 447, 736], 2500: [203, 445, 396, 646], 5000: [187, 405, 363, 587] },
-    o30: { 500: [437, 936, 845, 1337], 1000: [309, 645, 588, 923], 1500: [274, 567, 522, 814], 2500: [251, 515, 473, 738], 5000: [233, 477, 439, 684] }
+  // SAMPLE monthly package prices (medical, dental, vision, hearing). Change them
+  // here only. [single, +spouse, +children, family]
+  var PRICES = {
+    u30: { 500: [408, 856, 804, 1229], 1000: [347, 699, 672, 999], 1500: [321, 633, 617, 905], 2500: [299, 573, 566, 815], 5000: [283, 533, 533, 756] },
+    o30: { 500: [533, 1064, 1015, 1506], 1000: [405, 773, 758, 1092], 1500: [370, 695, 692, 983], 2500: [347, 643, 643, 907], 5000: [329, 605, 609, 853] }
   }
-  var EXTRAS = [96, 128, 170, 169], TOBACCO = 75
+  var TOBACCO = 75
   var HOUSE = ['Just me', 'Me and spouse', 'Me and children', 'Family']
   var $ = function (s, r) { return (r || document).querySelector(s) }
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)) }
   var usd = function (n) { return '$' + Number(n).toLocaleString('en-US') }
-  var plan = { age: 'u30', house: 0, iua: 2500, tobacco: 0, extras: 0 }
+  var plan = { age: 'u30', house: 0, iua: 2500, tobacco: 0 }
   try { Object.assign(plan, JSON.parse(sessionStorage.getItem('ftc_plan') || '{}')) } catch (e) {}
   function keep() { try { sessionStorage.setItem('ftc_plan', JSON.stringify(plan)) } catch (e) {} }
   function price(p) {
-    var s = SEDERA[p.age][p.iua][p.house], x = +p.extras ? EXTRAS[p.house] : 0, t = +p.tobacco ? TOBACCO : 0
-    return { sedera: s, extras: x, tobacco: t, total: s + x + t }
+    var base = PRICES[p.age][p.iua][p.house], t = +p.tobacco ? TOBACCO : 0
+    return { base: base, tobacco: t, total: base + t }
   }
   function rows(p) {
     var c = price(p)
-    return '<tr><td>Sedera medical cost sharing</td><td class="n">' + usd(c.sedera) + '</td></tr>' +
-      (c.extras ? '<tr><td>Dental, vision and hearing package</td><td class="n">' + usd(c.extras) + '</td></tr>' : '') +
+    return '<tr><td>Free to Choose health package</td><td class="n">' + usd(c.base) + '</td></tr>' +
       (c.tobacco ? '<tr><td>Tobacco or vaping</td><td class="n">' + usd(c.tobacco) + '</td></tr>' : '')
   }
   var pages = {}
@@ -82,19 +82,19 @@
       var no = [], slow = []
       if (a.age === '65') no.push('New members need to be under 65. Medicare is the place to start.')
       if (a.payer === 'job') no.push('If your employer pays most of your plan, keeping it is usually the better deal.')
-      if (a.pre) no.push('Conditions from the last three years get $0 shared in year one, up to $25,000 in year two and up to $50,000 in year three.')
+      if (a.pre) no.push('Conditions from the last three years get $0 in year one, up to $25,000 in year two and up to $50,000 in year three.')
       if (a.baby) slow.push('Maternity has its own rules and costs at least two of your chosen amounts. Get the current terms before you join.')
       if (a.payer === 'me') slow.push('Don\u2019t cancel what you have until your membership is approved. Going back to insurance can mean waiting for open enrollment.')
       slow.push('Checkups and long-term prescriptions are generally yours to pay.')
       var li = function (x) { return '<li>' + x + '</li>' }
       if (no.length) {
         box.innerHTML = '<h2 tabindex="-1">This probably isn\u2019t your best option</h2><ul class="plain">' + no.concat(slow).map(li).join('') +
-          '</ul><p class="lead" style="margin-top:24px">We\u2019d rather say so now than after a bill arrives.</p><div class="row" style="margin-top:24px"><a class="btn" href="/ftc-plans">Read what is and isn\u2019t shared</a><button class="btn line" type="button" id="again">Start over</button></div>'
+          '</ul><p class="lead" style="margin-top:24px">We\u2019d rather say so now than after a bill arrives.</p><div class="row" style="margin-top:24px"><a class="btn" href="/ftc-plans">Read what the plan does and doesn\u2019t help with</a><button class="btn line" type="button" id="again">Start over</button></div>'
       } else {
         plan.age = a.age; plan.house = a.house; plan.iua = a.iua; plan.tobacco = a.tobacco; keep()
-        var c = price(Object.assign({}, plan, { extras: 0 }))
-        box.innerHTML = '<h2 tabindex="-1">You look like a good fit</h2><p class="lead" style="margin-top:16px">Your price would be <strong>' + usd(c.total) + ' a month</strong> with a ' + usd(a.iua) +
-          ' amount per medical need.' + (c.tobacco ? ' That includes $75 for tobacco or vaping.' : '') + '</p><h3 style="margin-top:32px">Know before you join</h3><ul class="plain">' + slow.map(li).join('') +
+        var c = price(plan)
+        box.innerHTML = '<h2 tabindex="-1">You look like a good fit</h2><p class="lead" style="margin-top:16px">Your sample price is <strong>' + usd(c.total) + ' a month</strong> with a ' + usd(a.iua) +
+          ' amount per medical need. It includes medical, dental, vision and hearing.' + (c.tobacco ? ' The price includes $75 for tobacco or vaping.' : '') + '</p><h3 style="margin-top:32px">Know before you join</h3><ul class="plain">' + slow.map(li).join('') +
           '</ul><div class="row" style="margin-top:32px"><a class="btn" href="/ftc-join">Start the sample signup</a><a class="btn line" href="/ftc-plans">Change my plan</a></div>'
       }
       var again = $('#again'); if (again) again.addEventListener('click', function () { a = {}; n = 0; ask(); focus() })
@@ -115,13 +115,7 @@
       $$('.total').forEach(function (t) { t.textContent = usd(price(plan).total) })
       $('#pick').textContent = HOUSE[plan.house] + ', ' + (plan.age === 'u30' ? 'under 30' : '30 or older') + ', ' + usd(plan.iua) + ' per medical need'
       $$('[data-copy]').forEach(function (d) { d.textContent = $('#' + d.dataset.copy).value })
-      $('#extras-doc').hidden = !+plan.extras
-      $('#extras-next').textContent = +plan.extras ? 'The Trust reviews your dental and vision application separately.' : 'You can apply for dental and vision later.'
     }
-    $$('input[name=extras]').forEach(function (i) {
-      i.checked = String(plan.extras) === i.value
-      i.addEventListener('change', function () { plan.extras = +i.value; keep(); show() })
-    })
     $('#next').addEventListener('click', function () {
       var miss = $$('input[required]', steps[n]).some(function (i) { return !i.closest('[hidden]') && (i.type === 'checkbox' ? !i.checked : !i.value.trim()) })
       if (miss) { err.textContent = 'Fill in or check everything on this step to continue.'; return }
