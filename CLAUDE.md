@@ -4,15 +4,14 @@
   Landing (nav over an animated pointer-lit grid) + Visualizer (sign-in) +
   Investing (public, device storage, syncs when signed in) + Gym
   (owner's coach dashboard) + hidden Obsession + slim Admin.
-- **Visual desktop** (`/legacy/desktop`) — **retired**. Electron cockpit; no active work.
+- **Visual desktop** (`/legacy/desktop`) — **retired** Electron app; no active work.
 
 ## Tech Stack (web)
 
 - React 18 + TypeScript 5.4 + Vite 5 + react-router 7; Vercel serverless + Supabase
 - Visualizer: Butterchurn 2.6 (WebGL Milkdrop), lazy chunk on `/m` only
-- Audio: Web Audio API, one shared `AnalyserNode` fed by `getDisplayMedia`
-  (tab/screen + system audio) or `getUserMedia` (mic). No installs, no cables.
-- Styling: CSS custom properties in `web/src/styles/tokens.css` (single source)
+- Audio: Web Audio API fed by `getDisplayMedia` (tab/screen + system audio) or
+  `getUserMedia` (mic). No installs, no cables.
 - Tests: Vitest (`npm test`), Playwright (`npm run test:responsive`)
 
 ## Folder structure (web/src)
@@ -20,14 +19,16 @@
 | Path | What |
 |------|------|
 | `app/routes.ts` | Route registry — every page is one entry |
-| `app/shell/` | Shell, NavBar, ProfileDropdown, AccentPicker, Gate, obsession keystroke |
-| `app/accent.ts` | `useAccent` / `useAccentSync` (red/teal/purple) |
+| `app/shell/` | Shell, NavBar, ProfileDropdown, ThemePickers, Gate, obsession keystroke |
+| `app/themeOptions.ts`, `app/theme.ts` | Accent, signal colors, font: the options, and their one store |
 | `app/spotifySession.ts` | Spotify link state; only `/m` waits on it |
-| `pages/<name>/` | landing, auth (login/signup), visualizer route, admin |
-| `features/<name>/` | investing, visualizer, spotify, obsession, admin (sections) |
-| `components/` | LoadingScreen, admin table/modal/tabs |
+| `context/` | `AuthContext`, `ProfileContext` (profile + feature grants, retries) |
+| `pages/<name>/` | landing, auth (login, signup, reset password), visualizer route |
+| `features/<name>/` | admin, gym, investing, obsession, spotify, visualizer |
+| `components/` | Sheet (the one pop-up), Segmented, Slider, Notice, ErrorBoundary, LoadingScreen |
+| `lib/` | supabase, storage, chart, password, features, swipeToDismiss |
 | `lib/options/` | Black-Scholes engine (shared with `api/` market handler) |
-| `styles/` | `tokens.css`, `fonts.css`, `global.css` (primitives: .btn, .input, .card…) |
+| `styles/` | `tokens.css`, `fonts.css`, `global.css` (primitives: .btn, .input, .field, .alert, .table, .card) |
 
 ## Adding a page
 
@@ -47,52 +48,58 @@
 - Dark only. Raw scales (`--red-*` brand `#FF000A`, `--teal-*`, `--purple-*`,
   `--green-*`, `--gray-*`) → semantic tokens (`--surface-0..3`, `--text-*`,
   `--border*`, `--accent*`, `--danger/--warning/--success`, spacing, type, z).
-- `<html data-accent="red|teal|purple">` remaps `--accent*`. Set pre-paint by
-  the inline script in `index.html` (localStorage `mheu_accent`), then by
-  `useAccent`. Signed in: `profiles.accent_color` (profile wins on sign-in;
-  empty profile gets the device value).
-- `<html data-font="gothic|hitmarker">` (`app/font.ts`, `profiles.ui_font`,
-  default gothic) sets `--font-display`, `--caps`, `--track`, `--text-label`.
-  Display font = headings, labels, buttons, tabs, lift names, big numbers;
-  `--font-sans` = everything else. Never write a raw `uppercase`.
+- `<html data-accent>` remaps `--accent*`, `data-pos`/`data-neg` the signal
+  colors, `data-font="gothic|hitmarker"` the font. Set pre-paint by the inline
+  script in `index.html` (localStorage), then `useThemePref(key)`. Signed in:
+  `profiles` columns; profile wins on sign-in, an empty column gets the device's.
+- **One font.** `--font` is set on `body` and inherited; nothing else sets a
+  family (Obsession pins its own). `--caps`, `--track`, `--text-label` adapt to
+  it: never write a raw `uppercase`, letter-spacing or small-label size.
 - `.accent-red` / `.accent-green` pin a scope (Obsession is always red;
   Investing flips red↔neon green with the what-if gain/loss).
-- No color literals outside `tokens.css` (sole exception: the Spotify QR pair).
-  Every text/fill pair passes WCAG AA — table in `AUDIT.md`.
+- No color literals outside `tokens.css`. `styles/styles.test.ts` enforces these
+  rules and the CSP hash. Text/fill pairs pass WCAG AA: table in `AUDIT.md`.
 
 ## Auth + providers
 
-- Exactly one `AuthProvider` and one `ProfileProvider` (`src/App.tsx`).
+- Exactly one `AuthProvider` and one `ProfileProvider` (`src/App.tsx`). A failed
+  profile load shows a notice and retries; it never signs out or clears storage.
 - `Gate` (registry-driven): `requiresAuth` → `/login?next=…`;
   `requiresRole: 'admin'` → `profiles.is_admin` (UI only; API re-checks);
   `feature` → `public.feature_access` grant (UI; RLS `has_feature()` enforces).
   Defaults: visualizer + investing (`handle_new_user`); all else manual.
-- Song 2FA (`songUnlock: true` on a route): listed only while the user's
-  Spotify plays a song in `fund_unlock_songs` (fuzzy match,
-  `app/songUnlock.ts`); eligibility = `'fund'` grant (names kept from the
-  retired Fund tab). Browser-side, not the lock. No route uses it now.
+- Song 2FA (`songUnlock: true`, `app/songUnlock.ts`): route listed only while the
+  user's Spotify plays a song in `fund_unlock_songs`; needs the `'fund'` grant.
+  Browser-side, not the lock. No route uses it now.
 - API-imported `src/` modules need `.js` relative imports (native ESM).
 - `profiles.is_admin`/`id` are not client-writable (column grants + trigger).
   Only super admins (`SUPER_ADMIN_EMAILS`) can grant/revoke admin.
 - Passwords: `src/lib/password.ts` (12+, upper/lower/digit/symbol, HIBP).
   Supabase Auth settings must match. Username sign-in locks after 5 fails.
-- CSP etc. in `web/vercel.json`; the inline script in `index.html` is
-  allowed by sha256 — edit it, update the hash.
-- Gym (`/gym`, `grantOnly`): listed only with the 'gym' grant; others are
-  sent home. Reads/writes only through `public.gym_*` SECURITY DEFINER
-  functions (coach_012/013). `coach` schema stays locked (no policies, not
-  in the Data API). Its data is ONE person's (`coach_settings.owner_user_id`);
-  other grantees get role 'viewer' and an empty page. Additive changes only
-  in `coach`: the 4:08 AM brief and claude.ai chat call its functions.
+- CSP in `web/vercel.json` allows `index.html`'s inline script by sha256: edit both.
 - Obsession: registry entry with `hidden: true`, own lazy chunk (`h-*.js`).
   Opened only by typing "obsession" outside form fields (`useObsessionEgg`).
   Never add links, tiles, hints, sitemap/robots entries for it.
 
+## Gym (`/gym`, `grantOnly`)
+
+- Listed only with the 'gym' grant. Data is ONE person's
+  (`coach_settings.owner_user_id`); other grantees get role 'viewer'.
+- Reads/writes only through `public.gym_*` SECURITY DEFINER functions. The
+  `coach` schema stays locked. Additive changes only: the 4:08 AM brief and
+  claude.ai chat call its functions.
+- No coaching math or wording checks in the UI: switch on `call_kind`.
+- Tabs read through `useGym(fn, { active })` inside `<TabFrame>`; after a
+  change, `useGymStore().invalidate(...)` every function it touches.
+- After a coach change, regenerate `web/supabase/coach_schema.sql` (run
+  `coach_schema.query.sql`). **The repo is public**: no personal rows, health
+  details or wording in migrations, tests or notes.
+
 ## Admin
 
-Sections registry `src/features/admin/sections.ts`: Users, Passwords,
-Presets. Every write goes through `web/api/_handlers/admin/*` with
-`requireAdmin` from `web/api/_admin.ts` (the only admin helper).
+Sections registry `src/features/admin/sections.ts`: Users, Passwords, Presets.
+Every write goes through `web/api/_handlers/admin/*` with `requireAdmin`
+(`_admin.ts`). Admins can't delete admins or themselves.
 
 ## API Architecture (web)
 
@@ -100,12 +107,12 @@ Exactly **2** serverless functions in `web/api/` (Hobby limit is 12):
 
 - `api/index.ts` — reads `?_route=` from `vercel.json` rewrites → `auth`,
   `health`, `market-snapshot`, `admin.users`, `admin.presets`.
-- `api/cron.ts` — CRON_SECRET bearer gate, `?job=` → `keepalive`
-  (daily 00:00 UTC) and `market-snapshot` (weekdays 21:30 UTC).
+- `api/cron.ts` — CRON_SECRET bearer gate (no secret: nobody gets in), `?job=` →
+  `keepalive` (daily 00:00 UTC) and `market-snapshot` (weekdays 21:30 UTC).
 
-Underscore paths (`_handlers/`, `_admin.ts`, `_auth.ts`, `_db.ts`, `_jwt.ts`)
-are excluded from the function count. Per-handler auth lives in each handler;
-dispatchers never pre-validate (public GETs would break).
+`_http.ts` `run()` wraps every handler: throw (`must()`) and it logs the cause
+and answers 500 without it. Clients: `_db.ts` `service()` / `anon()`. Auth lives
+in each handler, never in the dispatcher. Tests: `tests/api.test.ts`.
 
 ## Database
 
@@ -115,7 +122,6 @@ dispatchers never pre-validate (public GETs would break).
   `apply_migration`. Verify with `execute_sql` against `pg_catalog`.
 - Before destructive changes, export rows via `execute_sql` to
   `backups/db-<date>/<table>.json` + a row-count manifest (gitignored).
-- Needs a local session where the MCP is authenticated (`/mcp`).
 - Unapplied files say `STATUS: NOT APPLIED` in their header.
 
 ## Audio Pipeline Rule (web)
@@ -131,14 +137,13 @@ a second analyser. Do not pass raw bins through React state.
 - No `white-space: nowrap` that can overflow; tables scroll inside a wrapper
   or stack (`.table--stack`). Charts size with `ResizeObserver`.
 - Nav collapses to a menu under 768px. Menus/dialogs fit at 320px.
-- `npm run test:responsive` (from `web/`): every registry route + /login,
-  /signup, Obsession at 320–1920px, signed out and (with `SUPABASE_URL` +
-  `SUPABASE_SERVICE_ROLE_KEY` in env) signed in as a temporary admin.
-  Screenshots → `audit-screenshots/final/` (gitignored).
+- `npm run test:responsive`: every route at 320–1920px, signed out and (with
+  `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` in env) as a temporary admin.
 
 ## Deployment
 
-- Single branch `main`. Push → Vercel GitHub integration deploys (~60s).
+- Single branch `main`. Push → Vercel deploys (~60s). `npm run build` = types +
+  tests + bundle, there and in the Check workflow: a failing test stops both.
 - Manual deploy: `npx vercel --prod` from the repo root only, linked to
   `project-iwmob`; run `scripts/check-vercel-link.sh` first. Never create a
   new Vercel project. Never `web/.vercel`.
@@ -154,11 +159,11 @@ act beyond what is asked without documenting why.
 
 | File | Purpose |
 |------|---------|
-| `AUDIT.md` | Audit + refactor record (contrast, bundle, dropped objects) |
+| `AUDIT.md` | Last audit: what was fragile, contrast table |
 | `.claude/memory/context/active.md` | Current working context |
 | `.claude/memory/decisions/index.md` | Architecture decision log |
 | `.claude/memory/progress/changelog.md` | Completed work log |
-| `.claude/memory/progress/blockers.md` | Blocked items |
+| `.claude/memory/progress/blockers.md` | Open items, most waiting on the owner |
 
 ## Rules of Engagement
 
@@ -180,7 +185,7 @@ code, failed experiments and stale branches outright. Ask when in doubt.
 - Delete working features without explicit confirmation
 - Refactor without a reason tied to the current task
 - Add features, tests or docs beyond what was asked
-- Exceed 198 lines in this file
+- Exceed 198 lines in this file (count them after every edit)
 - Force-push `main` (finished, checked work: commit and push without asking)
 - Hard-code colors outside `tokens.css`
 
@@ -190,7 +195,3 @@ code, failed experiments and stale branches outright. Ask when in doubt.
 markdown, `.gitignore`, `web/docs/`, `web/supabase/migrations/`,
 `web/public/`. Denied: `.env*` at repo root or `web/`, `web/.vercel/`.
 Application source still goes through normal permission prompts.
-
-## Self-Check
-
-Every time this file is updated, count lines and confirm ≤ 198.

@@ -1,7 +1,6 @@
 -- Lock down public.users (spotify_id, display_name, email).
 --
--- STATUS: NOT APPLIED (committed with the Phase 1C batch). Safe to apply on
--- its own once commit 82f2784 is live — it is.
+-- STATUS: APPLIED (verified 2026-12-29: RLS on, no policies).
 --
 -- Problem: 20260509000003_create_users.sql granted anon-key policies of
 -- using(true) / with check(true) for SELECT, INSERT and UPDATE. Anyone with

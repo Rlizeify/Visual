@@ -34,7 +34,7 @@
 ### End of session
 - Update `memory/context/active.md` with current state
 - Log completed work in `memory/progress/changelog.md`
-- Move stale context to `memory/context/stale.md`
+- Delete what is no longer true; git keeps it
 
 ## Escalation Rules
 

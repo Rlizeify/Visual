@@ -8,19 +8,11 @@ export const CLIENT_ID = '1da72125c08248d99fc0677d415f4e36'
 function getRedirectUri(): string {
   return `${window.location.origin}/callback`
 }
+// Only what the player bar and the progress line use.
 const SCOPES = [
-  'user-read-email',
-  'user-read-private',
-  'playlist-read-private',
-  'playlist-read-collaborative',
   'user-read-playback-state',
   'user-modify-playback-state',
   'user-read-currently-playing',
-  // Required for /v1/me/player/recently-played, the scoring ingestion
-  // endpoint. Users linked before this scope was added will get 403
-  // until they disconnect + reconnect Spotify. See
-  // `.claude/memory/progress/scores-broken-audit.md`.
-  'user-read-recently-played',
 ].join(' ')
 
 function generateRandomString(length: number): string {

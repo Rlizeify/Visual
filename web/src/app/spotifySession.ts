@@ -2,7 +2,6 @@
 //
 // The shell hydrates the token store once per Supabase user. Only the
 // visualizer route waits on it; every other page renders immediately.
-// See .claude/memory/decisions/boot-sequence-contract.md for history.
 //
 //   'idle'       no signed-in user
 //   'loading'    setUserAndHydrate in flight

@@ -1,38 +1,39 @@
-# VISUAL
+# MHEU
 
-> To run: double-click `run.bat`
+The web app behind [mheu.lol](https://mheu.lol): a Spotify-linked music
+visualizer, an SPX options what-if tool, and a private gym coach dashboard.
 
-A DJ cockpit / music visualizer desktop app with an 80s Miami neon aesthetic meets old aircraft cockpit.
+React 18, TypeScript, Vite, Vercel functions, Supabase. The code is in `web/`.
+`legacy/desktop/` is the retired Electron app it grew out of.
 
-## What is this?
-
-VISUAL is a dual-window Electron app:
-- **COCKPIT** — The main control interface. Load tracks, control playback, adjust effects via instrument-style dials and switches.
-- **DISPLAY** — A borderless visualizer output window designed for a CRT or second monitor.
-
-## Requirements
-
-- **Node 18+**
-- **ffmpeg** installed and on your PATH (required for future audio processing features)
-
-## How to run
+## Run it
 
 ```bash
+cd web
 npm install
-npm run dev
+npm run dev            # needs VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in web/.env
+npm test               # unit tests and style rules
+npm run build          # types + tests + bundle: what CI and Vercel run
+npm run test:responsive
 ```
 
-Both windows launch automatically. The DISPLAY window starts with a black screen and a pulsing VISUAL title.
+## Deploy
 
-## Project structure
+Push to `main`. Vercel builds it, and a failing check stops the deploy.
 
-```
-/apps/desktop    — Electron + React + Vite + TypeScript app
-/assets/clips    — Video clip assets (empty, add your own)
-/assets/audio    — Audio assets (empty, add your own)
-/docs            — Documentation
-```
+| Vercel variable | For |
+|---|---|
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | API routes |
+| `CRON_SECRET` | scheduled jobs; without it they refuse to run |
+| `SUPER_ADMIN_EMAILS` | who may grant admin and set passwords (optional) |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | the page itself |
 
-## Tech stack
+`GET /api/health` says which of the server ones are set.
 
-See [docs/STACK.md](docs/STACK.md) for full stack documentation.
+## Database
+
+Migrations are in `web/supabase/migrations/`. The gym data lives in its own
+locked `coach` schema; `web/supabase/coach_schema.sql` is a snapshot of it,
+structure only. This repo is public, so no personal rows or wording go in it.
+
+How the code is laid out, and the rules for changing it: [CLAUDE.md](CLAUDE.md).

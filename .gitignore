@@ -7,12 +7,7 @@ Thumbs.db
 *.db
 *.db-journal
 .env
-apps/desktop/node_modules/
-apps/desktop/dist/
-apps/desktop/dist-electron/
-
-# Keep vendor tool builds (bundled single-file apps)
-!vendor/*/dist/
+settings.local.json
 
 # Stray Supabase CLI cache if invoked from the repo root by accident
 # (the canonical location is web/supabase/, ignored by web/supabase/.gitignore)
@@ -26,7 +21,7 @@ apps/desktop/dist-electron/
 # never tracked. Removing it as a gitlink fixed Vercel submodule-fetch failures.
 /Visual/
 
-# Phase 0 audit artifacts — screenshots are large binaries, findings live in AUDIT.md
+# Screenshots from test:responsive
 audit-screenshots/
 
 # DB backups taken before destructive migrations — contain user data, never commit
