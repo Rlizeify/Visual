@@ -10,21 +10,18 @@
 // trade-off; the alternative (server table) adds DB load for a
 // purely cosmetic widget.
 
+import { readStored, writeStored } from '../../../lib/storage'
 import { todayLocalISODate, daysBetween } from './localDate'
 
 const KEY = (userId: string) => `mheu_obsession_first_seen_${userId}`
 
 export function readOrInitFirstSeen(userId: string): string {
   if (!userId) return todayLocalISODate()
-  try {
-    const cached = localStorage.getItem(KEY(userId))
-    if (cached) return cached
-    const today = todayLocalISODate()
-    localStorage.setItem(KEY(userId), today)
-    return today
-  } catch {
-    return todayLocalISODate()
-  }
+  const cached = readStored(KEY(userId))
+  if (cached) return cached
+  const today = todayLocalISODate()
+  writeStored(KEY(userId), today)
+  return today
 }
 
 export function getDayCount(userId: string): number {

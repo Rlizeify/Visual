@@ -52,16 +52,6 @@
 .inv-empty { padding: var(--space-2) 0; }
 .inv-err { color: var(--danger); font-size: var(--text-xs); }
 .inv-err::before { content: '⚠ '; }
-.inv-warn { color: var(--warning); font-size: var(--text-xs); }
-.inv-banner {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--danger-border);
-  background: var(--danger-bg);
-  border-radius: var(--radius);
-}
-.inv-ok { color: var(--success); border-color: var(--success); background: var(--success-bg); }
-.inv-ok::before { content: '✓ '; }
-
 .inv-panel {
   background: var(--surface-1);
   border: 1px solid var(--border);
@@ -93,27 +83,6 @@
 }
 .inv-sub strong { color: var(--accent-text); }
 
-/* ---------- fields ---------- */
-
-.inv-field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
-.inv-field > span { font-size: var(--text-label); letter-spacing: calc(0.08em * var(--track)); text-transform: var(--caps); color: var(--text-secondary); }
-
-.inv-root input:not([type='range']):not([type='checkbox']),
-.inv-root select {
-  width: 100%;
-  min-width: 0;
-  min-height: var(--tap);
-  font-size: 16px; /* stops iOS Safari zooming on focus */
-  padding: 0 var(--space-3);
-  color: var(--text-primary);
-  background: var(--surface-2);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
-}
-.inv-root input:not([type='range']):not([type='checkbox']):focus-visible,
-.inv-root select:focus-visible { border-color: var(--accent); box-shadow: var(--accent-glow); }
-.inv-root input::placeholder { color: var(--text-muted); }
 .inv-root input[type='checkbox'] { accent-color: var(--accent); width: 20px; height: 20px; flex-shrink: 0; }
 
 .inv-market-grid,
@@ -128,48 +97,7 @@
 
 .inv-check { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--text-xs); min-height: var(--tap); padding-top: var(--space-2); }
 
-/* ---------- buttons ---------- */
-
-.inv-btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  padding: 0 var(--space-4);
-  min-height: var(--tap);
-  color: var(--accent-on-fill);
-  background: var(--accent-fill);
-  border: 1px solid var(--accent-fill);
-  border-radius: var(--radius);
-  letter-spacing: calc(0.02em * var(--track));
-  transition: background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
-}
-.inv-btn:hover:not(:disabled) { background: var(--accent-fill-hover); box-shadow: var(--accent-shadow); }
-.inv-btn:disabled { opacity: 0.45; }
-.inv-btn.ghost { color: var(--text-primary); background: transparent; border-color: var(--border-strong); font-weight: 500; }
-.inv-btn.ghost:hover:not(:disabled) { border-color: var(--accent-border); background: var(--surface-2); box-shadow: none; }
-.inv-btn.sm { font-size: var(--text-xs); padding: 0 var(--space-3); min-height: 36px; }
-.inv-add { align-self: stretch; }
-
-.inv-link {
-  color: var(--accent-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  font-size: var(--text-xs);
-  min-height: var(--tap);
-  padding: 0 var(--space-1);
-}
-
-.inv-seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; max-width: 100%; }
-.inv-seg button {
-  color: var(--text-secondary);
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  font-size: var(--text-label);
-  text-transform: var(--caps);
-  letter-spacing: calc(0.06em * var(--track));
-}
-.inv-seg button:hover { color: var(--text-primary); background: var(--surface-2); }
-.inv-seg button.on { background: var(--accent-fill); color: var(--accent-on-fill); }
+.inv-root .link-btn { font-size: var(--text-xs); }
 
 .inv-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .inv-chip {
@@ -185,7 +113,6 @@
   text-overflow: ellipsis;
 }
 .inv-chip:hover { border-color: var(--accent-border); color: var(--text-primary); }
-.inv-chip.on { background: var(--accent-weak); border-color: var(--accent); color: var(--text-primary); }
 
 .inv-row { display: flex; gap: var(--space-2); }
 .inv-row input { flex: 1; }
@@ -318,5 +245,5 @@
 .inv-chart-tick { fill: var(--text-muted); font-size: 11px; }
 
 @media (pointer: coarse) {
-  .inv-btn.sm, .inv-chip, .inv-seg button, .inv-rowhead { min-height: var(--tap); }
+  .inv-chip, .inv-rowhead { min-height: var(--tap); }
 }

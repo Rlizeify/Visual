@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { MarketParams } from '../../../lib/options/index.js'
 import { todayISO } from '../../../lib/options/index.js'
+import Segmented from '../../../components/Segmented'
 import { solveCandidate } from '../lib/model'
 import { parseNum, pct } from '../lib/format'
 import type { CandidateDraft, CandidateRow } from '../lib/types'
+
+const TYPES = [{ value: 'call', label: 'Call' }, { value: 'put', label: 'Put' }] as const
 
 export type FormMode = 'new' | 'edit' | 'duplicate'
 
@@ -92,37 +95,32 @@ export default function CandidateForm({ mode, initial, spot, market, onSubmit, o
     <form className="inv-panel inv-form" onSubmit={submit}>
       <div className="inv-form-head">
         <h2>{mode === 'edit' ? 'Edit candidate' : mode === 'duplicate' ? 'Next strike' : 'New candidate'}</h2>
-        <div className="inv-seg" role="radiogroup" aria-label="Option type">
-          {(['call', 'put'] as const).map(t => (
-            <button key={t} type="button" role="radio" aria-checked={type === t}
-              className={type === t ? 'on' : ''} onClick={() => setType(t)}>{t}</button>
-          ))}
-        </div>
+        <Segmented look="wrap" label="Option type" options={TYPES} value={type} onChange={setType} />
       </div>
       <div className="inv-form-grid">
-        <label className="inv-field">
+        <label className="field">
           <span>Strike</span>
-          <input ref={strikeRef} inputMode="decimal" value={strike} onChange={e => setStrike(e.target.value)} />
+          <input className="input" ref={strikeRef} inputMode="decimal" value={strike} onChange={e => setStrike(e.target.value)} />
         </label>
-        <label className="inv-field">
+        <label className="field">
           <span>Expiry</span>
-          <input type="date" value={expiry} onChange={e => setExpiry(e.target.value)} />
+          <input className="input" type="date" value={expiry} onChange={e => setExpiry(e.target.value)} />
         </label>
-        <label className="inv-field">
+        <label className="field">
           <span>Premium (per share)</span>
-          <input inputMode="decimal" value={premium} onChange={e => setPremium(e.target.value)} placeholder="e.g. 152.40" />
+          <input className="input" inputMode="decimal" value={premium} onChange={e => setPremium(e.target.value)} placeholder="e.g. 152.40" />
         </label>
-        <label className="inv-field">
+        <label className="field">
           <span>Contracts</span>
-          <input inputMode="numeric" value={contracts} onChange={e => setContracts(e.target.value)} />
+          <input className="input" inputMode="numeric" value={contracts} onChange={e => setContracts(e.target.value)} />
         </label>
-        <label className="inv-field">
+        <label className="field">
           <span>Label (optional)</span>
-          <input value={label} onChange={e => setLabel(e.target.value)} />
+          <input className="input" value={label} onChange={e => setLabel(e.target.value)} />
         </label>
-        <label className="inv-field">
+        <label className="field">
           <span>IV override % (optional)</span>
-          <input inputMode="decimal" value={ivOverride} onChange={e => setIvOverride(e.target.value)} placeholder="solve from premium" />
+          <input className="input" inputMode="decimal" value={ivOverride} onChange={e => setIvOverride(e.target.value)} placeholder="solve from premium" />
         </label>
       </div>
       {mode === 'edit' && (
@@ -139,8 +137,8 @@ export default function CandidateForm({ mode, initial, spot, market, onSubmit, o
           {!preview && validation && (strike || premium) ? <span className="inv-muted">{validation}</span> : null}
         </span>
         <div className="inv-actions">
-          <button type="button" className="inv-btn ghost" onClick={onCancel} disabled={busy}>Cancel</button>
-          <button type="submit" className="inv-btn" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+          <button type="button" className="btn" onClick={onCancel} disabled={busy}>Cancel</button>
+          <button type="submit" className="btn btn--primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
         </div>
       </div>
       {error && <div className="inv-err">{error}</div>}

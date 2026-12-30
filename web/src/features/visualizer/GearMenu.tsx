@@ -13,7 +13,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { getVisualizerEngine, type VisualizerSettings } from './VisualizerEngine'
 import { usePresetNames } from './usePresetNames'
 import { canCaptureDisplayAudio, canCaptureMic, describeCaptureError } from './liveAudioCapture'
-import Slider from '../../ui/Slider'
+import Segmented from '../../components/Segmented'
+import Slider from '../../components/Slider'
+import { readStored, writeStored } from '../../lib/storage'
 
 interface Props {
   isOpen: boolean
@@ -40,13 +42,6 @@ const SHUFFLE_OPTIONS = [
   { value: 180, label: '3 min' },
 ]
 
-function store(key: string, value: string) {
-  try { localStorage.setItem(key, value) } catch { /* private mode */ }
-}
-function read(key: string): string | null {
-  try { return localStorage.getItem(key) } catch { return null }
-}
-
 export default function GearMenu({
   isOpen, onClose, settings, selectedPreset, onSettingsChange, onPresetChange, onLiveAudioChange,
 }: Props) {
@@ -56,9 +51,9 @@ export default function GearMenu({
   const tabSupported = useMemo(canCaptureDisplayAudio, [])
   const micSupported = useMemo(canCaptureMic, [])
 
-  const [active, setActive] = useState<Source | null>(() => (engine.isLiveAudioEnabled() ? (read(SOURCE_KEY) as Source) ?? 'mic' : null))
+  const [active, setActive] = useState<Source | null>(() => (engine.isLiveAudioEnabled() ? (readStored(SOURCE_KEY) as Source) ?? 'mic' : null))
   const [preferred, setPreferred] = useState<Source>(() => {
-    const saved = read(SOURCE_KEY)
+    const saved = readStored(SOURCE_KEY)
     if (saved === 'tab' && tabSupported) return 'tab'
     if (saved === 'mic') return 'mic'
     return tabSupported ? 'tab' : 'mic'
@@ -72,7 +67,7 @@ export default function GearMenu({
   function started(source: Source) {
     setActive(source)
     setPreferred(source)
-    store(SOURCE_KEY, source)
+    writeStored(SOURCE_KEY, source)
     onLiveAudioChange?.(true)
   }
 
@@ -80,11 +75,11 @@ export default function GearMenu({
   // the browser; if it was revoked this fails quietly).
   useEffect(() => {
     if (engine.isLiveAudioEnabled()) { onLiveAudioChange?.(true); return }
-    if (!micSupported || read(LIVE_ENABLED_KEY) !== '1' || read(SOURCE_KEY) === 'tab') return
-    engine.enableLiveAudio(read(LIVE_DEVICE_KEY) || undefined)
+    if (!micSupported || readStored(LIVE_ENABLED_KEY) !== '1' || readStored(SOURCE_KEY) === 'tab') return
+    engine.enableLiveAudio(readStored(LIVE_DEVICE_KEY) || undefined)
       .then(({ deviceId }) => { setDeviceId(deviceId); started('mic'); return engine.listAudioInputDevices() })
       .then(setDevices)
-      .catch(() => store(LIVE_ENABLED_KEY, '0'))
+      .catch(() => writeStored(LIVE_ENABLED_KEY, '0'))
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -94,12 +89,12 @@ export default function GearMenu({
     try {
       if (source === 'tab') {
         await engine.enableTabAudio()
-        store(LIVE_ENABLED_KEY, '0') // a share can't resume without a click
+        writeStored(LIVE_ENABLED_KEY, '0') // a share can't resume without a click
       } else {
         const { deviceId } = await engine.enableLiveAudio(newDevice)
         setDeviceId(deviceId)
-        store(LIVE_DEVICE_KEY, deviceId)
-        store(LIVE_ENABLED_KEY, '1')
+        writeStored(LIVE_DEVICE_KEY, deviceId)
+        writeStored(LIVE_ENABLED_KEY, '1')
         engine.listAudioInputDevices().then(setDevices).catch(() => {})
       }
       started(source)
@@ -113,7 +108,7 @@ export default function GearMenu({
   function stop() {
     engine.disableLiveAudio()
     setActive(null)
-    store(LIVE_ENABLED_KEY, '0')
+    writeStored(LIVE_ENABLED_KEY, '0')
     onLiveAudioChange?.(false)
   }
 
@@ -132,6 +127,11 @@ export default function GearMenu({
   }, [isOpen, onClose])
 
   const silent = active && level <= 0.02
+  const live = (source: Source) => active === source && <span className="gear__live"> ● live</span>
+  const sources = [
+    ...(tabSupported ? [{ value: 'tab' as const, label: <>Share tab / screen{live('tab')}</> }] : []),
+    { value: 'mic' as const, label: <>Microphone{live('mic')}</>, disabled: !micSupported },
+  ]
 
   return (
     <>
@@ -147,18 +147,7 @@ export default function GearMenu({
 
         <section className="gear__section" aria-labelledby="gear-audio">
           <h3 id="gear-audio" className="label">Audio source</h3>
-          <div className="gear__sources" role="radiogroup" aria-label="Audio source">
-            {tabSupported && (
-              <button type="button" role="radio" aria-checked={preferred === 'tab'}
-                className={`gear__source${active === 'tab' ? ' is-live' : ''}`} onClick={() => setPreferred('tab')}>
-                Share tab / screen
-              </button>
-            )}
-            <button type="button" role="radio" aria-checked={preferred === 'mic'} disabled={!micSupported}
-              className={`gear__source${active === 'mic' ? ' is-live' : ''}`} onClick={() => setPreferred('mic')}>
-              Microphone
-            </button>
-          </div>
+          <Segmented label="Audio source" options={sources} value={preferred} onChange={setPreferred} />
 
           {preferred === 'tab' && (
             <p className="gear__hint">

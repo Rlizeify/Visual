@@ -124,3 +124,19 @@ it('unknown routes are 404, object keys included', async () => {
   expect((await call('nope', { method: 'GET' })).status).toBe(404)
   expect((await call('constructor', { method: 'GET' })).status).toBe(404)
 })
+
+it('scheduled jobs need the secret, and refuse everyone when none is set', async () => {
+  const { default: cron } = await import('../api/cron')
+  const status = (authorization?: string) => {
+    let s = 0
+    const res = { status: (n: number) => { s = n; return res }, json: () => res }
+    cron({ query: { job: 'nope' }, headers: { authorization } } as unknown as VercelRequest, res as unknown as VercelResponse)
+    return s
+  }
+  vi.stubEnv('NODE_ENV', 'production')
+  vi.stubEnv('CRON_SECRET', 's')
+  expect([status(), status('Bearer x'), status('Bearer s')]).toEqual([401, 401, 404])
+  vi.stubEnv('CRON_SECRET', '')
+  expect([status(), status('Bearer ')]).toEqual([401, 401])
+  vi.unstubAllEnvs()
+})

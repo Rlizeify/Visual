@@ -1,3 +1,4 @@
+import Segmented from '../../components/Segmented'
 import { useThemePref } from '../theme'
 import { ACCENTS, ACCENT_LABELS, DEFAULT_SIGNALS, FONTS, FONT_LABELS, PREFS, SIGNAL_LABELS, type SignalKind } from '../themeOptions'
 
@@ -16,18 +17,12 @@ export function AccentPicker() {
   )
 }
 
+// Each name in its own font.
+const FONT_CHOICES = FONTS.map(f => ({ value: f, label: <span className={`font-sample--${f}`}>{FONT_LABELS[f]}</span> }))
+
 export function FontPicker() {
   const [font, setFont] = useThemePref('font')
-  return (
-    <div className="font-picker" role="radiogroup" aria-label="Font">
-      {FONTS.map(f => (
-        <button key={f} type="button" role="radio" aria-checked={font === f}
-          className={`font-picker__btn font-picker__btn--${f}`} onClick={() => setFont(f)}>
-          {FONT_LABELS[f]}
-        </button>
-      ))}
-    </div>
-  )
+  return <Segmented look="wrap" label="Font" options={FONT_CHOICES} value={font} onChange={setFont} />
 }
 
 /** Positive / negative color for the accent: Auto (the accent's default

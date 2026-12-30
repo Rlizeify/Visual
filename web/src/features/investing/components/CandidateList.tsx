@@ -42,9 +42,9 @@ export default function CandidateList(p: Props) {
             </dl>
             {c.ivError && <div className="inv-err">{c.ivError} Set an IV override to include it.</div>}
             <div className="inv-cand-actions">
-              {!p.archivedView && <button type="button" className="inv-btn ghost sm" onClick={() => p.onDuplicate(c.row.id)}>Duplicate</button>}
-              {!p.archivedView && <button type="button" className="inv-btn ghost sm" onClick={() => p.onEdit(c.row.id)}>Edit</button>}
-              <button type="button" className="inv-btn ghost sm" onClick={() => p.onArchive(c.row.id, !p.archivedView)}>
+              {!p.archivedView && <button type="button" className="btn btn--sm" onClick={() => p.onDuplicate(c.row.id)}>Duplicate</button>}
+              {!p.archivedView && <button type="button" className="btn btn--sm" onClick={() => p.onEdit(c.row.id)}>Edit</button>}
+              <button type="button" className="btn btn--sm" onClick={() => p.onArchive(c.row.id, !p.archivedView)}>
                 {p.archivedView ? 'Restore' : 'Archive'}
               </button>
             </div>

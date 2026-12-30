@@ -8,17 +8,14 @@
 // The DOM side is just <html data-…>; tokens.css does the rest.
 
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import { readStored, writeStored } from '../lib/storage'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { PREFS, PREF_KEYS, parsePref, type PrefKey, type ThemePrefs } from './themeOptions'
 
 function read<K extends PrefKey>(key: K): ThemePrefs[K] {
-  try {
-    return parsePref(key, localStorage.getItem(PREFS[key].storage)) ?? PREFS[key].fallback
-  } catch {
-    return PREFS[key].fallback
-  }
+  return parsePref(key, readStored(PREFS[key].storage)) ?? PREFS[key].fallback
 }
 
 let prefs: ThemePrefs = { accent: read('accent'), pos: read('pos'), neg: read('neg'), font: read('font') }
@@ -33,7 +30,7 @@ function apply<K extends PrefKey>(key: K, value: ThemePrefs[K]) {
   prefs = { ...prefs, [key]: value }
   const ds = document.documentElement.dataset
   if (value === 'auto') delete ds[key]; else ds[key] = value
-  try { localStorage.setItem(PREFS[key].storage, value) } catch { /* private mode */ }
+  writeStored(PREFS[key].storage, value)
   listeners.forEach(l => l())
 }
 

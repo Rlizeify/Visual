@@ -27,27 +27,27 @@ export default function MarketBar(p: Props) {
   return (
     <section className="inv-panel inv-market">
       <div className="inv-market-grid">
-        <label className="inv-field">
+        <label className="field">
           <span>SPX spot</span>
           <input
-            inputMode="decimal"
+            className="input" inputMode="decimal"
             placeholder={s?.spx_close != null ? `${level(s.spx_close)} (live)` : 'enter spot'}
             value={p.spotInput}
             onChange={e => p.onSpotInput(e.target.value)}
           />
         </label>
-        <label className="inv-field">
+        <label className="field">
           <span>Rate %{p.rateInput ? ' (manual)' : ' (curve)'}</span>
           <input
-            inputMode="decimal"
+            className="input" inputMode="decimal"
             placeholder={p.autoRate != null ? `auto · 1y ${pct(p.autoRate, 2)}` : 'auto'}
             value={p.rateInput}
             onChange={e => p.onRateInput(e.target.value)}
           />
         </label>
-        <label className="inv-field">
+        <label className="field">
           <span>Div yield %</span>
-          <input inputMode="decimal" value={p.divInput} onChange={e => p.onDivInput(e.target.value)} />
+          <input className="input" inputMode="decimal" value={p.divInput} onChange={e => p.onDivInput(e.target.value)} />
         </label>
       </div>
       <div className="inv-asof">
@@ -59,11 +59,11 @@ export default function MarketBar(p: Props) {
           </>
         ) : 'No snapshot'}
         {s && !p.loading && <span className="inv-muted">checked {new Date(s.fetched_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })}</span>}
-        <button type="button" className="inv-link" onClick={p.onRefresh} disabled={p.loading}>
+        <button type="button" className="link-btn" onClick={p.onRefresh} disabled={p.loading}>
           {p.loading ? 'refreshing…' : 'refresh'}
         </button>
       </div>
-      {p.warning && <div className="inv-warn">{p.warning}</div>}
+      {p.warning && <div className="alert alert--warn">{p.warning}</div>}
     </section>
   )
 }

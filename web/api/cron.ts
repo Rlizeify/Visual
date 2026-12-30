@@ -10,8 +10,9 @@ import { handler as keepalive } from './_handlers/cron/keepalive.js'
 const JOBS: Record<string, Handler> = { keepalive, 'market-snapshot': marketSnapshot }
 
 export default function handler(req: VercelRequest, res: VercelResponse) {
+  // No secret set in production means nobody gets in, not everybody.
   const secret = process.env.CRON_SECRET
-  if (process.env.NODE_ENV === 'production' && secret && req.headers.authorization !== `Bearer ${secret}`) {
+  if (process.env.NODE_ENV === 'production' && (!secret || req.headers.authorization !== `Bearer ${secret}`)) {
     return res.status(401).json({ error: 'Unauthorized' })
   }
   const job = String(req.query.job ?? '')

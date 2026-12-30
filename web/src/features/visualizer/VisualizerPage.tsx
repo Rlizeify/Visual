@@ -57,7 +57,7 @@ export default function VisualizerPage() {
   const hud = controlsVisible || gearOpen ? '' : ' hud-hidden'
 
   return (
-    <div ref={containerRef} className="viz">
+    <div ref={containerRef} className={`viz${gearOpen ? ' viz--drawer' : ''}`}>
       <div className={`viz__idle${showIdle ? ' is-on' : ''}`}><div className="idle-orb" /></div>
 
       <ButterchurnCanvas showIdle={showIdle} onInitialized={applyPersistedToEngine} />

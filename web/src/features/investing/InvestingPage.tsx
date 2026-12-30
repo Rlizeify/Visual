@@ -17,6 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { addMonths, curvePoints, interpolateRate, todayISO } from '../../lib/options/index.js'
+import Segmented from '../../components/Segmented'
 import Sheet from '../../components/Sheet'
 import MarketBar from './components/MarketBar'
 import CandidateForm, { type FormMode } from './components/CandidateForm'
@@ -33,10 +34,10 @@ import { candidateName, parseNum, shortDate } from './lib/format'
 import type { CandidateDraft, CandidateRow, CellMetric, MarketSnapshot, ScenarioSettings } from './lib/types'
 import './investing.css'
 
-const METRICS: { id: CellMetric; label: string }[] = [
-  { id: 'pnl', label: '$ P&L' },
-  { id: 'pct', label: '% return' },
-  { id: 'multiple', label: '× cost' },
+const METRICS: { value: CellMetric; label: string }[] = [
+  { value: 'pnl', label: '$ P&L' },
+  { value: 'pct', label: '% return' },
+  { value: 'multiple', label: '× cost' },
 ]
 
 export default function InvestingPage() {
@@ -222,9 +223,9 @@ export default function InvestingPage() {
           )}
         </header>
 
-        {loadError && <div className="inv-err inv-banner">Couldn&apos;t load your data: {loadError}</div>}
-        {saveError && <div className="inv-err inv-banner" role="alert">Save failed: {saveError}</div>}
-        {mergeNote && <div className="inv-ok inv-banner" role="status">{mergeNote}</div>}
+        {loadError && <div className="alert">Couldn&apos;t load your data: {loadError}</div>}
+        {saveError && <div className="alert" role="alert">Save failed: {saveError}</div>}
+        {mergeNote && <div className="alert alert--ok" role="status">{mergeNote}</div>}
 
         <MarketBar
           snapshot={snapshot} warning={snapWarning} loading={snapLoading}
@@ -241,7 +242,7 @@ export default function InvestingPage() {
             onSubmit={submitForm} onCancel={() => setForm(null)}
           />
         ) : (
-          <button type="button" className="inv-btn inv-add" onClick={() => setForm({ mode: 'new', initial: null })}>
+          <button type="button" className="btn btn--primary btn--block" onClick={() => setForm({ mode: 'new', initial: null })}>
             + Add candidate
           </button>
         )}
@@ -249,7 +250,7 @@ export default function InvestingPage() {
         <section className="inv-panel">
           <div className="inv-panel-head">
             <h2>{showArchived ? 'Archived' : 'Candidates'}</h2>
-            <button type="button" className="inv-link" onClick={() => setShowArchived(v => !v)}>
+            <button type="button" className="link-btn" onClick={() => setShowArchived(v => !v)}>
               {showArchived ? 'show active' : `archived (${archived.length})`}
             </button>
           </div>
@@ -268,17 +269,11 @@ export default function InvestingPage() {
           <section className="inv-panel" ref={whatIfRef}>
             <div className="inv-panel-head">
               <h2>What if · potential profit</h2>
-              <button type="button" className="inv-link" onClick={() => setDetailId(whatIf.row.id)}>full grid</button>
+              <button type="button" className="link-btn" onClick={() => setDetailId(whatIf.row.id)}>full grid</button>
             </div>
             {active.length > 1 && (
-              <div className="inv-chips" role="radiogroup" aria-label="Candidate">
-                {active.map(c => (
-                  <button key={c.row.id} type="button" role="radio" aria-checked={c === whatIf}
-                    className={`inv-chip${c === whatIf ? ' on' : ''}`} onClick={() => setWhatIfId(c.row.id)}>
-                    {candidateName(c.row)}
-                  </button>
-                ))}
-              </div>
+              <Segmented look="wrap" label="Candidate" value={whatIf.row.id} onChange={setWhatIfId}
+                options={active.map(c => ({ value: c.row.id, label: candidateName(c.row) }))} />
             )}
             <WhatIfChart key={whatIf.row.id} candidate={whatIf} spot={spot} ivShift={scenarios.iv_shift} market={market} onGainChange={setGain} />
           </section>
@@ -289,22 +284,11 @@ export default function InvestingPage() {
         <section className="inv-panel">
           <div className="inv-panel-head">
             <h2>Compare</h2>
-            <div className="inv-seg" role="radiogroup" aria-label="Cell metric">
-              {METRICS.map(m => (
-                <button key={m.id} type="button" role="radio" aria-checked={metric === m.id}
-                  className={metric === m.id ? 'on' : ''} onClick={() => setMetric(m.id)}>{m.label}</button>
-              ))}
-            </div>
+            <Segmented look="wrap" label="Cell metric" options={METRICS} value={metric} onChange={setMetric} />
           </div>
           {dates.length > 0 && (
-            <div className="inv-chips" role="radiogroup" aria-label="Scenario date">
-              {dates.map(d => (
-                <button key={d} type="button" role="radio" aria-checked={d === matrixDate}
-                  className={`inv-chip${d === matrixDate ? ' on' : ''}`} onClick={() => setSelectedDate(d)}>
-                  {shortDate(d)}
-                </button>
-              ))}
-            </div>
+            <Segmented look="wrap" label="Scenario date" value={matrixDate} onChange={setSelectedDate}
+              options={dates.map(d => ({ value: d, label: shortDate(d) }))} />
           )}
           {(usingDefaultDates || usingDefaultLevels) && active.length > 0 && (
             <p className="inv-muted">Showing default {usingDefaultDates ? 'dates' : ''}{usingDefaultDates && usingDefaultLevels ? ' and ' : ''}{usingDefaultLevels ? 'SPX levels' : ''} — add your own under Scenarios.</p>

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
+import { readStored, writeStored } from '../../lib/storage'
 import { getVisualizerEngine, type VisualizerSettings } from './VisualizerEngine'
 
 const VIZ_STORAGE_KEY = 'mheu_viz_settings'
-type VizMode = 'viz' | 'scope'
 
 const DEFAULT_SETTINGS: VisualizerSettings = {
   animationSpeed: 1,
@@ -16,7 +16,7 @@ const NUM_KEYS: (keyof VisualizerSettings)[] = [
 
 function loadVizSettingsRaw(): Record<string, unknown> {
   try {
-    const raw = localStorage.getItem(VIZ_STORAGE_KEY)
+    const raw = readStored(VIZ_STORAGE_KEY)
     if (!raw) return {}
     const parsed = JSON.parse(raw)
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
@@ -26,21 +26,14 @@ function loadVizSettingsRaw(): Record<string, unknown> {
 }
 
 function saveVizSettingsRaw(data: Record<string, unknown>): void {
-  try {
-    const prev = loadVizSettingsRaw()
-    localStorage.setItem(VIZ_STORAGE_KEY, JSON.stringify({ ...prev, ...data }))
-  } catch {
-    // Private browsing or storage full — silently ignore
-  }
+  writeStored(VIZ_STORAGE_KEY, JSON.stringify({ ...loadVizSettingsRaw(), ...data }))
 }
 
 interface UseVizSettings {
   settings: VisualizerSettings
   selectedPreset: string
-  vizMode: VizMode
   updateSettings: (patch: Partial<VisualizerSettings>) => void
   setPreset: (preset: string) => void
-  setVizMode: (mode: VizMode) => void
   applyPersistedToEngine: (enginePreset: string) => void
 }
 
@@ -57,10 +50,6 @@ export function useVizSettings(): UseVizSettings {
     const s = loadVizSettingsRaw()
     return typeof s.selectedPreset === 'string' ? s.selectedPreset : ''
   })
-  const [vizMode, setVizMode] = useState<VizMode>(() => {
-    const s = loadVizSettingsRaw()
-    return s.viz_mode === 'scope' ? 'scope' : 'viz'
-  })
 
   // Sync React state with engine-side preset changes (auto-shuffle advances).
   // Do NOT persist: auto-shuffle is ephemeral; only user-driven setPreset persists.
@@ -69,26 +58,17 @@ export function useVizSettings(): UseVizSettings {
     return eng.subscribePresetChange(name => setSelectedPreset(name))
   }, [])
 
-  function persist(blob: Record<string, unknown>) {
-    saveVizSettingsRaw(blob)
-  }
-
   const updateSettings = (patch: Partial<VisualizerSettings>) => {
     const updated = { ...settings, ...patch }
     setSettings(updated)
     getVisualizerEngine().updateSettings(patch)
-    persist({ ...updated, selectedPreset, viz_mode: vizMode })
+    saveVizSettingsRaw({ ...updated, selectedPreset })
   }
 
   const setPreset = (preset: string) => {
     setSelectedPreset(preset)
     getVisualizerEngine().loadPreset(preset)
-    persist({ ...settings, selectedPreset: preset, viz_mode: vizMode })
-  }
-
-  const setVizModeAndPersist = (mode: VizMode) => {
-    setVizMode(mode)
-    persist({ ...settings, selectedPreset, viz_mode: mode })
+    saveVizSettingsRaw({ ...settings, selectedPreset: preset })
   }
 
   const applyPersistedToEngine = (enginePreset: string) => {
@@ -107,10 +87,8 @@ export function useVizSettings(): UseVizSettings {
   return {
     settings,
     selectedPreset,
-    vizMode,
     updateSettings,
     setPreset,
-    setVizMode: setVizModeAndPersist,
     applyPersistedToEngine,
   }
 }

@@ -1,4 +1,6 @@
-// Range + number pair. Styled by .slider in features/visualizer/visualizer.css.
+// Range + number pair.
+
+import './slider.css'
 
 interface SliderProps {
   label: string

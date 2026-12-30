@@ -114,20 +114,11 @@
   font-size: var(--text-xs); font-weight: 700; color: var(--on-signal); pointer-events: none;
 }
 .nav__guest-accent .accent-picker { gap: 0; }
-.nav__guest-accent .accent-swatch { width: 32px; }
 .nav__guest-accent .accent-swatch::before { width: 14px; height: 14px; }
 
 /* ---- Font picker: each name set in its own font --------------- */
-.font-picker { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-.font-picker__btn {
-  min-height: var(--tap); padding: 0 var(--space-4);
-  border: 1px solid var(--border-strong); border-radius: var(--radius);
-  background: var(--surface-2); color: var(--text-secondary); font-size: var(--text-md);
-}
-.font-picker__btn--gothic { font-family: var(--font-gothic); }
-.font-picker__btn--hitmarker { font-family: var(--font-hitmarker); }
-.font-picker__btn:hover { background: var(--surface-3); color: var(--text-primary); }
-.font-picker__btn[aria-checked='true'] { border-color: var(--accent); background: var(--accent-weak); color: var(--text-primary); }
+.font-sample--gothic { font-family: var(--font-gothic); }
+.font-sample--hitmarker { font-family: var(--font-hitmarker); }
 
 /* ---- Account dropdown ---------------------------------------- */
 .dropdown {

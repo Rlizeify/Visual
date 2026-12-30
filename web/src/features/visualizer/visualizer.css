@@ -5,6 +5,8 @@
   width: 100%; height: 100dvh; overflow: hidden;
   background: var(--black);
 }
+/* The drawer lives in here for fullscreen; open, it goes over the site header. */
+.viz--drawer { z-index: var(--z-drawer); }
 .viz__idle {
   position: absolute; inset: 0; z-index: 10;
   display: grid; place-items: center; background: var(--black);
@@ -91,24 +93,10 @@
 .gear__head { display: flex; align-items: center; gap: var(--space-3); }
 .gear__count { margin-left: auto; font-size: var(--text-xs); }
 .gear__section { display: flex; flex-direction: column; gap: var(--space-3); }
-.gear__sources { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--space-2); }
-.gear__source {
-  min-height: var(--tap); padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-strong); border-radius: var(--radius);
-  background: var(--surface-2); color: var(--text-secondary); font-size: var(--text-sm); text-align: left;
-}
-.gear__source[aria-checked='true'] { border-color: var(--accent); color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--accent); }
-.gear__source.is-live::after { content: ' ● live'; color: var(--accent-text); font-size: var(--text-xs); }
+.gear__live { color: var(--accent-text); font-size: var(--text-xs); }
 .gear__hint { font-size: var(--text-xs); color: var(--text-secondary); line-height: 1.45; }
 .gear__row { display: flex; align-items: center; gap: var(--space-3); }
 
 .meter { flex: 1; height: 6px; background: var(--surface-3); border-radius: var(--radius-pill); overflow: hidden; }
 .meter__fill { height: 100%; background: var(--accent); box-shadow: 0 0 8px var(--accent); transition: width 80ms linear; }
 .meter--silent .meter__fill { background: var(--warning); box-shadow: none; }
-
-/* Range + number pair: wraps instead of clipping on narrow drawers. */
-.slider { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
-.slider__label { flex: 1 0 100%; }
-.slider input[type='range'] { flex: 1 1 8rem; min-width: 0; }
-.slider__num { display: inline-flex; align-items: center; gap: var(--space-1); flex-shrink: 0; }
-.slider__num .input { width: 5rem; min-height: 36px; text-align: right; padding: 0 var(--space-2); }

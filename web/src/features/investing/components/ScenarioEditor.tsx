@@ -40,13 +40,13 @@ export default function ScenarioEditor({ settings, spot, expiries, onChange }: P
         ))}
       </div>
       <div className="inv-row">
-        <input type="date" value={dateInput} onChange={e => setDateInput(e.target.value)} aria-label="Scenario date" />
-        <button type="button" className="inv-btn sm" disabled={!dateInput} onClick={() => { addDates(dateInput); setDateInput('') }}>Add</button>
+        <input className="input" type="date" value={dateInput} onChange={e => setDateInput(e.target.value)} aria-label="Scenario date" />
+        <button type="button" className="btn btn--primary btn--sm" disabled={!dateInput} onClick={() => { addDates(dateInput); setDateInput('') }}>Add</button>
       </div>
       <div className="inv-quick">
-        <button type="button" className="inv-btn ghost sm" onClick={() => addDates(addMonths(today, 6))}>+6mo</button>
-        <button type="button" className="inv-btn ghost sm" onClick={() => addDates(addMonths(today, 12))}>+1yr</button>
-        <button type="button" className="inv-btn ghost sm" disabled={expiries.length === 0} onClick={() => addDates(...expiries)}>
+        <button type="button" className="btn btn--sm" onClick={() => addDates(addMonths(today, 6))}>+6mo</button>
+        <button type="button" className="btn btn--sm" onClick={() => addDates(addMonths(today, 12))}>+1yr</button>
+        <button type="button" className="btn btn--sm" disabled={expiries.length === 0} onClick={() => addDates(...expiries)}>
           Expiries ({expiries.length})
         </button>
       </div>
@@ -62,25 +62,25 @@ export default function ScenarioEditor({ settings, spot, expiries, onChange }: P
         ))}
       </div>
       <div className="inv-row">
-        <input inputMode="decimal" placeholder="SPX level" value={levelInput} onChange={e => setLevelInput(e.target.value)}
+        <input className="input" inputMode="decimal" placeholder="SPX level" value={levelInput} onChange={e => setLevelInput(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter') { addLevels(parseNum(levelInput)); setLevelInput('') } }} aria-label="SPX level" />
-        <button type="button" className="inv-btn sm" disabled={!(parseNum(levelInput) > 0)}
+        <button type="button" className="btn btn--primary btn--sm" disabled={!(parseNum(levelInput) > 0)}
           onClick={() => { addLevels(parseNum(levelInput)); setLevelInput('') }}>Add</button>
       </div>
       <div className="inv-quick">
         {LEVEL_PCTS.map(p => (
-          <button key={p} type="button" className="inv-btn ghost sm" disabled={!spot}
+          <button key={p} type="button" className="btn btn--sm" disabled={!spot}
             onClick={() => spot && addLevels(roundLevel(spot * (1 + p / 100)))}>
             {p > 0 ? `+${p}` : p === 0 ? '±0' : `−${-p}`}%
           </button>
         ))}
-        <button type="button" className="inv-btn ghost sm" disabled={!spot}
+        <button type="button" className="btn btn--sm" disabled={!spot}
           onClick={() => spot && addLevels(...LEVEL_PCTS.map(p => roundLevel(spot * (1 + p / 100))))}>All</button>
       </div>
 
       <div className="inv-sub">
         IV shift <strong>{settings.iv_shift >= 0 ? '+' : '−'}{Math.abs(settings.iv_shift * 100).toFixed(1)}</strong> vol pts
-        {settings.iv_shift !== 0 && <button type="button" className="inv-link" onClick={() => onChange({ iv_shift: 0 })}>reset</button>}
+        {settings.iv_shift !== 0 && <button type="button" className="link-btn" onClick={() => onChange({ iv_shift: 0 })}>reset</button>}
       </div>
       <input type="range" min={-10} max={10} step={0.5} className="inv-slider"
         value={settings.iv_shift * 100}

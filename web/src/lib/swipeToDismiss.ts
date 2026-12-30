@@ -11,11 +11,11 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 
 /** Vertical movement (px) before a press becomes a drag; under it is a tap. */
-export const DRAG_SLOP = 8
+const DRAG_SLOP = 8
 /** Dismiss past this share of the sheet's height... */
-export const DISMISS_FRACTION = 0.25
+const DISMISS_FRACTION = 0.25
 /** ...or on a downward flick faster than this (px/ms). */
-export const DISMISS_VELOCITY = 0.5
+const DISMISS_VELOCITY = 0.5
 /** Upward pull approaches but never exceeds this (px). */
 export const MAX_LIFT = 24
 const OUT_MS = 250

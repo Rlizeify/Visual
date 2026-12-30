@@ -6,6 +6,7 @@
 
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { addMonths, daysBetween, todayISO, type MarketParams } from '../../../lib/options/index.js'
+import { niceStep, useBoxWidth } from '../../../lib/chart'
 import { scenarioCell, type SolvedCandidate } from '../lib/model'
 import { level, money, shortDate } from '../lib/format'
 
@@ -18,21 +19,12 @@ interface Props {
   onGainChange?: (gain: boolean) => void
 }
 
-// Drawn in CSS pixels: a ResizeObserver feeds the real width in, so text
-// and strokes stay the same size at every screen width.
-const MIN_W = 260
 const PAD = { l: 8, r: 8, t: 14, b: 22 }
 const N = 121
 
 function isoPlusDays(iso: string, days: number): string {
   const [y, m, d] = iso.split('-').map(Number)
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
-}
-
-function niceStep(range: number): number {
-  const raw = range / 4
-  const p = 10 ** Math.floor(Math.log10(raw))
-  return [1, 2, 2.5, 5, 10].map(k => k * p).find(s => s >= raw) ?? raw
 }
 
 export default function WhatIfChart({ candidate, spot, ivShift, market, onGainChange }: Props) {
@@ -46,15 +38,8 @@ export default function WhatIfChart({ candidate, spot, ivShift, market, onGainCh
   const [lvl, setLvl] = useState(() => Math.round(Math.max(center * 1.1, c.breakeven) / 5) * 5)
   const svgRef = useRef<SVGSVGElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
-  const [W, setW] = useState(340)
+  const W = useBoxWidth(boxRef, { initial: 340, min: 260 })
   const H = Math.round(Math.min(320, Math.max(190, W * 0.5)))
-  useEffect(() => {
-    const el = boxRef.current
-    if (!el || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(([e]) => setW(Math.max(MIN_W, Math.round(e.contentRect.width))))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
   const date = isoPlusDays(today, Math.min(dayOffset, totalDays))
 
   const lo = Math.floor(Math.min(center, c.row.strike) * 0.7 / 50) * 50
@@ -149,12 +134,12 @@ export default function WhatIfChart({ candidate, spot, ivShift, market, onGainCh
         <circle cx={sx(clampedLvl)} cy={sy(selPnl)} r={5} className="inv-chart-dot" />
       </svg>
 
-      <label className="inv-field">
+      <label className="field">
         <span>SPX level · drag the chart or slide</span>
         <input type="range" className="inv-slider" min={lo} max={hi} step={5} value={clampedLvl}
           onChange={e => setLvl(Number(e.target.value))} aria-label="SPX level" />
       </label>
-      <label className="inv-field">
+      <label className="field">
         <span>Date · {shortDate(date)} ({Math.min(dayOffset, totalDays)}d from today{totalDays ? `, ${totalDays - Math.min(dayOffset, totalDays)}d to expiry` : ''})</span>
         <input type="range" className="inv-slider" min={0} max={totalDays} step={1} value={Math.min(dayOffset, totalDays)}
           disabled={totalDays === 0} onChange={e => setDayOffset(Number(e.target.value))} aria-label="Scenario date" />

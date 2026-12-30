@@ -17,7 +17,6 @@ let cachedAutoMapKey = ''  // serialized curated identity for cache invalidation
 
 export function usePresetNames() {
   const [overrides, setOverrides] = useState<PresetOverride[]>(cachedOverrides || [])
-  const [loading, setLoading] = useState(cachedOverrides === null)
 
   useEffect(() => {
     if (cachedOverrides !== null) return
@@ -34,8 +33,6 @@ export function usePresetNames() {
         // Ignore fetch errors — fall back to auto-pool names (which work
         // without the DB) so the gear menu stays MHEU-themed even when
         // offline / admin endpoint is down.
-      } finally {
-        setLoading(false)
       }
     }
 
@@ -68,5 +65,5 @@ export function usePresetNames() {
     return originalName
   }
 
-  return { overrides, loading, getDisplayName }
+  return { getDisplayName }
 }

@@ -484,6 +484,7 @@
 /* Back-to-landing link. */
 .obs-back {
   display: inline-flex;
+  min-height: var(--tap);
   align-items: center;
   gap: 8px;
   margin-bottom: 16px;
